@@ -1,0 +1,91 @@
+name: atelier-cv
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    environment:
+      WORKER_URL: http://worker:8001
+      WORKER_TOKEN: ${WORKER_TOKEN:?Set a random WORKER_TOKEN in .env before starting Compose}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_PROVIDER: ${AI_PROVIDER:-}
+    depends_on:
+      worker:
+        condition: service_healthy
+    networks:
+      - frontend
+      - documents
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /app/.next/cache:size=64m,uid=10001,gid=10001,mode=0700
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 96
+    mem_limit: 768m
+    cpus: 2
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(async r=>{const d=await r.json();if(!r.ok||!d.ok||!d.compiler)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 8s
+      start_period: 30s
+      retries: 3
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      WORKER_TOKEN: ${WORKER_TOKEN:?Set a random WORKER_TOKEN in .env before starting Compose}
+      WORKER_CONTAINER: "1"
+      HOME: /tmp
+      TEXMFVAR: /tmp/texmf-var
+      TEXMFCONFIG: /tmp/texmf-config
+    # This network has no external gateway. Only the web service can reach the
+    # worker API; no worker port or Docker socket is published/mounted.
+    networks:
+      - documents
+    read_only: true
+    tmpfs:
+      - /tmp:size=192m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 1024m
+    cpus: 2
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8001/health',timeout=3)); assert d['ok'] and d['compiler']",
+        ]
+      interval: 20s
+      timeout: 6s
+      start_period: 15s
+      retries: 3
+
+networks:
+  frontend:
+  documents:
+    internal: true

@@ -1,0 +1,50 @@
+appId: com.ateliercv.desktop
+productName: Atelier CV
+copyright: Copyright © Atelier CV contributors
+directories:
+  output: release
+  buildResources: desktop
+asar: true
+npmRebuild: false
+afterPack: scripts/after-pack.cjs
+files:
+  - desktop/main.cjs
+  - desktop/preload.cjs
+  - desktop/storage.cjs
+  - desktop/ai-settings.cjs
+  - desktop/ai-providers.cjs
+  - desktop/server.cjs
+  - desktop/loading.html
+  - desktop/icon.png
+  - desktop/WORKER-NOTICES.md
+  - desktop/EDITOR-NOTICES.md
+  - package.json
+  - "!node_modules/**/*"
+extraResources:
+  - from: .next/standalone
+    to: editor
+    filter:
+      - "**/*"
+      - "!**/.env*"
+      - "!**/fixtures/default_resume.tex"
+      - "!**/reference/**"
+  - from: desktop-build/worker
+    to: worker
+win:
+  icon: desktop/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  signExecutable: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Atelier CV
+  artifactName: Atelier-CV-Setup-${version}.${ext}
+portable:
+  artifactName: Atelier-CV-Portable-${version}.${ext}

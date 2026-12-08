@@ -1,0 +1,59 @@
+{
+  "name": "atelier-cv",
+  "version": "1.6.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack --hostname 127.0.0.1",
+    "build": "next build --webpack",
+    "start": "node scripts/start.mjs",
+    "postbuild": "node scripts/package-standalone.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "worker": "python -m uvicorn worker.app:app --host 127.0.0.1 --port 8001",
+    "postinstall": "node scripts/setup-assets.mjs",
+    "dev:all": "node scripts/dev.mjs",
+    "desktop": "electron desktop/main.cjs",
+    "desktop:worker": "node scripts/build-worker.mjs",
+    "desktop:prepare": "npm run build && npm run desktop:worker && node scripts/desktop-assets.mjs",
+    "desktop:dist": "npm run desktop:prepare && electron-builder --config electron-builder.yml --win --x64",
+    "desktop:pack": "electron-builder --config electron-builder.yml --win --x64 --dir",
+    "test:desktop": "playwright test --config tests/desktop/playwright.config.ts"
+  },
+  "dependencies": {
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@dnd-kit/utilities": "3.2.2",
+    "@fontsource/inter": "5.3.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "codemirror": "^6.0.2",
+    "docx": "9.16.2",
+    "fflate": "0.8.3",
+    "idb": "8.0.3",
+    "lucide-react": "^0.577.0",
+    "next": "16.4.6",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^25.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  },
+  "main": "desktop/main.cjs",
+  "description": "Atelier CV — Windows resume design studio with real LaTeX output",
+  "author": "Atelier CV",
+  "overrides": {
+    "minimatch@>=7.0.0 <11.0.8": "11.0.8"
+  }
+}
