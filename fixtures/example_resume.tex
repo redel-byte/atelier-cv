@@ -1,0 +1,96 @@
+% Fictional example supplied with Atelier CV. Replace every detail with your own.
+% Names, employers, qualifications and projects below describe no real person.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=0.8cm,top=0.5cm,bottom=0.5cm]{geometry}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{173B5E}
+\hypersetup{pdftitle={Alex Morgan - CV exemple},pdfauthor={Personnage fictif}}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\titleformat{\section}{\large\bfseries\color{accent}}{}{0pt}{}[\titlerule]
+\titlespacing*{\section}{0pt}{0.65em}{0.3em}
+
+\newcommand{\project}[4]{%
+  \textbf{#1}\hfill\textit{#2}\\[-1pt]
+  {\small\textit{#3}}\\[-1pt]
+  #4\par\vspace{0.35em}
+}
+
+\begin{document}
+\noindent
+\begin{minipage}[t]{0.72\textwidth}
+  \vspace{0pt}\raggedright
+  {\Huge\bfseries ALEX MORGAN}\\[3pt]
+  {\large\color{accent} Développeur logiciel Full Stack}\\[6pt]
+  \small
+  \href{mailto:alex.morgan@example.com}{alex.morgan@example.com}
+  \quad\textbar\quad
+  \href{tel:+12025550142}{+1 202 555 0142}\\
+  \href{https://example.com/portfolio}{Portfolio : exemple}\quad\textbar\quad
+  \href{https://example.com/profil}{Profil professionnel : exemple}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.23\textwidth}
+  \vspace{0pt}\raggedleft
+  \IfFileExists{example_photo.png}{%
+    \includegraphics[width=3cm,height=3cm,keepaspectratio]{example_photo.png}%
+  }{\fbox{\parbox[c][2.8cm][c]{2.8cm}{\centering\scriptsize Photo}}}
+\end{minipage}
+
+\section*{Profil}
+Développeur logiciel fictif, intéressé par la conception d'applications web claires, accessibles et fiables. Ce profil d'exemple présente des compétences et des projets imaginaires pour illustrer la mise en page. Remplacez chaque information par votre propre parcours avant d'exporter votre CV.
+
+\section*{Compétences techniques}
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}l X@{}}
+Langages & JavaScript, Python, SQL, HTML5, CSS3 \\
+Interfaces web & React, composants réutilisables, formulaires, accessibilité \\
+Services et API & Node.js, Express, API REST, validation des données \\
+Styles et design & CSS, Tailwind CSS, interfaces adaptatives, Figma \\
+Analyse de données & pandas, NumPy, préparation de données, graphiques \\
+Machine learning & scikit-learn, régression, classification, évaluation \\
+Bases de données & PostgreSQL, MySQL, modélisation relationnelle \\
+Tests et qualité & Tests unitaires, tests d'intégration, revue de code \\
+Déploiement & Docker, Docker Compose, intégration continue \\
+Collaboration & Git, suivi de tickets, documentation, méthodes agiles \\
+Outils & VS Code, Postman, terminal, suivi de versions \\
+\end{tabularx}
+}
+
+\section*{Expérience professionnelle}
+\textbf{Développeur logiciel -- Entreprise Exemple}\hfill\textit{2024 -- 2025}\\[-1pt]
+{\small\textit{\textbf{Expérience fictive | React, Node.js, PostgreSQL}}}\\[-1pt]
+Exemple de mission : développement d'une interface de gestion de demandes et d'une API de démonstration. Organisation des écrans, validation des formulaires, écriture de tests et documentation des fonctionnalités. Décrivez ici vos responsabilités réelles et les résultats que vous pouvez justifier.
+
+\section*{Projets réalisés}
+\project{\href{https://example.com/projets/atlas}{Atlas -- Gestion de projets}}{2025}{\textbf{React, Node.js, PostgreSQL}}{%
+  Projet fictif de tableau de suivi : création de tâches, filtres et vues par statut. Une API de démonstration relie les écrans aux données. Remplacez cet exemple par un projet personnel et précisez votre contribution.}
+
+\project{\href{https://example.com/projets/clairdata}{ClairData -- Tableau de bord}}{2025}{\textbf{Python, pandas, SQL}}{%
+  Exemple imaginaire d'analyse de données : nettoyage d'un jeu de données de démonstration, calcul d'indicateurs et visualisation des tendances. Décrivez les méthodes et les outils que vous avez réellement utilisés.}
+
+\project{\href{https://example.com/projets/carnet}{Carnet -- Notes collaboratives}}{2024}{\textbf{JavaScript, Express, tests unitaires}}{%
+  Application fictive de prise de notes avec classement par thème et recherche. Cet exemple illustre une description courte et concrète. Ajoutez un lien valide vers votre propre réalisation.}
+
+\section*{Formation}
+\textbf{Formation en développement logiciel -- Exemple} \hfill 2023--2025\\
+École Exemple \textbar\ Parcours fictif\par\vspace{0.45em}
+\textbf{Diplôme de fin d'études secondaires -- Exemple} \hfill 2023\\
+Établissement Exemple
+
+\section*{Compétences transversales}
+Communication, résolution de problèmes, organisation et travail en équipe. Liste d'exemple à adapter à vos points forts réels.
+
+\section*{Langues}
+Français (niveau à préciser) \quad\textbar\quad Anglais (niveau à préciser) \quad\textbar\quad Autre langue (à compléter)
+
+\end{document}
