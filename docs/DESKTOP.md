@@ -59,7 +59,7 @@ $env:ATELIER_DESKTOP_EXE = (Resolve-Path '.\release\win-unpacked\Atelier CV.exe'
 npm run test:desktop
 ```
 
-`ATELIER_USER_DATA_DIR` is an optional local-profile override used by the tests. Normal use relies on the Windows application data location. Current native reports are written to `playwright-report/desktop/index.html` and `test-results/desktop-results.json`.
+`ATELIER_USER_DATA_DIR` is an optional local-profile override used by the tests. Normal use relies on the Windows application data location. Native reports are written to `output/playwright/desktop/report/index.html` and `output/playwright/desktop/results.json`.
 
 ## Corrected packaged application verification
 
@@ -71,7 +71,7 @@ The initial packaged attempt had failed because a generic resource filter omitte
 
 The resource audit found exactly `fixtures/example_resume.tex` in the shipped fixture directory, with no original private TeX/PDF fixture. Targeted checks of compiled application server/client files found no original private name, contact, repository, employer or project terms. Application executable metadata identifies **Atelier CV 1.1.0**.
 
-The final installer and portable build completed successfully on **20 November 2026** from that tested application folder. The installer is **173,609,179 bytes** and the portable executable **155,969,523 bytes**. Their SHA-256 checksums are recorded in `release/SHA256SUMS.txt` and [the Windows release handoff](WINDOWS_RELEASE.md). The full core/unit/native-integration run also passed **54/54 tests** in 42.8 seconds.
+The final installer and portable build completed successfully on **20 November 2026** from that tested application folder. The installer is **173,609,179 bytes** and the portable executable **155,969,523 bytes**. Their SHA-256 checksums are recorded in `release/SHA256SUMS.txt` and [the Windows release handoff](history/WINDOWS_RELEASE.md). The full core/unit/native-integration run also passed **54/54 tests** in 42.8 seconds.
 
 The final portable executable was also launched normally, self-extracted and opened a visible **Atelier CV** window. Its default Windows profile saved the fictional `example-resume` document under `%APPDATA%\Atelier CV\workspace`; the observed profile path on this PC was `%APPDATA%\Atelier CV\workspace`. The active document was **ALEX MORGAN — CV exemple**, schema version 1. That real portable launch is separate from the automated custom-profile workflow tests. The installer wizard was not run as part of these checks. The local builds are unsigned.
 
@@ -79,4 +79,4 @@ The final portable executable was also launched normally, self-extracted and ope
 
 The LaTeX tab provides editable main.tex, syntax highlighting, editor undo/redo, debounced/manual compilation, source-line diagnostics and source-aware PDF/TeX/ZIP exports. Custom source is persisted separately from visual fields. See [source compilation boundaries](SOURCE_COMPILATION.md).
 
-Help > AI provider settings and Assistant > AI settings configure OpenAI or a compatible endpoint. The main process encrypts credentials through Windows safeStorage, provides model discovery and a minimal connection probe, and acknowledges runtime configuration changes before a save resolves. [AI setup](AI_SETUP.md) explains opt-in analysis and privacy. [Version 1.2 verification](SOURCE_AI_RELEASE.md) records actual native test results and limits. Earlier version 1.1 checks above remain historical.
+Help > AI provider settings and Assistant > AI settings configure OpenAI or a compatible endpoint. The main process encrypts credentials through Windows safeStorage, provides model discovery and a minimal connection probe, and acknowledges runtime configuration changes before a save resolves. [AI setup](AI_SETUP.md) explains opt-in analysis and privacy. [Version 1.2 verification](history/SOURCE_AI_RELEASE.md) records actual native test results and limits. Earlier version 1.1 checks above remain historical.

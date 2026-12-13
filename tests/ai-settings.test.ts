@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRequire } from "node:module";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import http from "node:http";
@@ -126,6 +126,99 @@ describe("protected native AI configuration", () => {
     });
     expect((await settings.get()).hasKey).toBe(false);
     expect((await settings.environment()).AI_API_KEY).toBe("");
+  });
+  it("tests and lists models with a draft key without changing the active provider", async () => {
+    const requests: RequestInit[] = [];
+    const settings = await manager(secure, (async (url, init) => {
+      requests.push(init ?? {});
+      if (String(url).endsWith("/models"))
+        return Response.json({ data: [{ id: "chat" }] });
+      return new Response(null, { status: 401 });
+    }) as typeof fetch);
+    await settings.save({
+      provider: "ollama",
+      baseUrl: "",
+      model: "local-model",
+    });
+    const saved = await readFile(settings.filename, "utf8");
+    const draft = {
+      provider: "groq",
+      baseUrl: "",
+      model: "chat",
+      apiKey: "draft-test-key",
+    };
+    await expect(settings.models(draft)).resolves.toEqual({ models: ["chat"] });
+    await expect(settings.test(draft)).rejects.toThrow(/rejected the API key/);
+    expect(requests).toHaveLength(2);
+    expect(
+      requests.every(
+        ({ headers }) =>
+          new Headers(headers).get("Authorization") === "Bearer draft-test-key",
+      ),
+    ).toBe(true);
+    expect(await readFile(settings.filename, "utf8")).toBe(saved);
+    expect(await settings.environment()).toMatchObject({
+      AI_PROVIDER: "ollama",
+      AI_MODEL: "local-model",
+      AI_API_KEY: "",
+    });
+  });
+  it("restores a legacy key for its recorded official endpoint after switching providers", async () => {
+    const fetcher = vi.fn(async () =>
+      Response.json({ choices: [{ message: { content: "OK" } }] }),
+    );
+    const settings = await manager(secure, fetcher as typeof fetch);
+    const openAI = { provider: "openai", baseUrl: "", model: "chat" };
+    await settings.save({ ...openAI, apiKey: "legacy-test-key" });
+    await settings.save({
+      provider: "ollama",
+      baseUrl: "",
+      model: "local-model",
+    });
+    const saved = JSON.parse(await readFile(settings.filename, "utf8"));
+    delete saved.keyProvider;
+    await writeFile(settings.filename, JSON.stringify(saved));
+    expect((await settings.environment()).AI_API_KEY).toBe("");
+    await expect(
+      settings.test({ ...openAI, baseUrl: "https://other.example/v1" }),
+    ).rejects.toThrow(/Add your API key/);
+    expect(fetcher).not.toHaveBeenCalled();
+    await expect(settings.test(openAI)).resolves.toMatchObject({ ok: true });
+    await expect(settings.save(openAI)).resolves.toMatchObject({
+      configured: true,
+    });
+    expect((await settings.environment()).AI_API_KEY).toBe("legacy-test-key");
+  });
+  it("reports an unreadable key and accepts a replacement without sending the unreadable key", async () => {
+    let unreadable = false;
+    const storage = {
+      ...secure,
+      decryptStringAsync: vi.fn(async (bytes: Buffer) => {
+        if (unreadable) throw Error("Unreadable");
+        return secure.decryptStringAsync(bytes);
+      }),
+    };
+    const settings = await manager(storage);
+    const input = { provider: "openai", baseUrl: "", model: "chat" };
+    await settings.save({ ...input, apiKey: "old-test-key" });
+    unreadable = true;
+    await expect(settings.get()).resolves.toMatchObject({
+      hasKey: true,
+      keyUnreadable: true,
+      configured: false,
+    });
+    await expect(settings.save(input)).rejects.toThrow(/cannot be unlocked/);
+    unreadable = false;
+    await expect(
+      settings.save({ ...input, apiKey: "replacement-test-key" }),
+    ).resolves.toMatchObject({
+      hasKey: true,
+      keyUnreadable: false,
+      configured: true,
+    });
+    expect((await settings.environment()).AI_API_KEY).toBe(
+      "replacement-test-key",
+    );
   });
   it("refuses plaintext storage when Windows protection is unavailable", async () => {
     const unavailable = {

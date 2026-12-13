@@ -151,7 +151,7 @@ test("wheel limits, horizontal scrolling and existing zoom controls remain usabl
 test("short-window Fit page stays fitted on wheel down and Control-wheel zoom stays on canvas", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1485, height: 645 });
+  await page.setViewportSize({ width: 1485, height: 570 });
   await openEditor(page);
   await page.getByRole("button", { name: "Fit page", exact: true }).click();
   const fitted = await currentZoom(page);
@@ -236,8 +236,12 @@ test("PDF preview uses the same mouse zoom without rescaling editor chrome", asy
   await page.mouse.move(point.x, point.y);
   await page.mouse.wheel(0, -120);
   await expect.poll(() => currentZoom(page)).toBeGreaterThan(initial);
-  expect((await pdf.boundingBox())!.width).toBeGreaterThan(before!.width);
-  await page.getByRole("button", { name: "Editor", exact: true }).click();
+  await expect
+    .poll(async () => (await pdf.boundingBox())!.width)
+    .toBeGreaterThan(before!.width);
+  await page
+    .getByRole("button", { name: "Visual canvas", exact: true })
+    .click();
   await expect(
     page.getByRole("textbox", { name: "Job title", exact: true }),
   ).toBeVisible();

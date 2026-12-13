@@ -1,0 +1,137 @@
+.ai-provider-choices {
+  border: 0;
+  margin: 8px 0 20px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.ai-provider-choices > legend {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.ai-provider-choice {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 13px 12px;
+  color: var(--ink);
+  background: var(--soft);
+  min-height: 74px;
+}
+.ai-provider-choice.selected {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--navy);
+}
+.ai-provider-choice > svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+.ai-provider-choice span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ai-provider-choice strong {
+  font-size: 12px;
+  font-weight: 550;
+}
+.ai-provider-choice small {
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.ai-local-guidance {
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  font-size: 11px;
+  line-height: 1.8;
+  margin-bottom: 16px;
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+.ai-local-guidance code {
+  color: var(--navy);
+  font-size: 11px;
+}
+.ai-model-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 9px 0 15px;
+}
+.ai-model-choices > button {
+  font-size: 11px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: var(--soft);
+}
+.ai-model-choices > button.selected {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+  color: var(--navy);
+}
+.ai-credentials {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 14px 0;
+}
+.ai-credentials > summary {
+  cursor: pointer;
+  color: var(--navy);
+  padding: 8px 0;
+}
+.ai-test-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  color: var(--ink);
+  background: var(--soft);
+  font-size: 11px;
+  border-radius: 5px;
+  margin: 12px 0;
+}
+.ai-local-guidance > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ai-model-input-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  margin-bottom: 12px;
+}
+.ai-model-input-row > .control-label {
+  flex: 1;
+  margin-bottom: 0;
+}
+.ai-model-input-row > .subtle-button {
+  height: 37px;
+  margin-bottom: 15px;
+}
+.ai-connection-success {
+  background: #f0f7f3;
+  color: #4e7967;
+  font-size: 11px;
+  line-height: 1.8;
+}
+.ai-connection-success strong {
+  font-size: 12px;
+}
+.ai-connection-success p {
+  margin-top: 5px;
+}

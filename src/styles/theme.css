@@ -1,0 +1,79 @@
+.dark-ui .brand-mark {
+  background: #527ba5;
+  color: #fff;
+}
+.dark-ui .primary-button {
+  background: #325a84;
+  border-color: #325a84;
+  color: #fff;
+}
+.dark-ui .primary-button:hover:not(:disabled) {
+  background: #3b6592;
+}
+.dark-ui .workspace-heading,
+.dark-ui .canvas-toolbar,
+.dark-ui .workspace-footer {
+  background: #1b293a;
+  border-color: #2a3b50;
+}
+.dark-ui .workspace-view {
+  background: #122234;
+  border-color: #2b3d52;
+}
+.dark-ui .workspace-view button.active {
+  background: #2c4058;
+  color: #b7cce3;
+}
+.dark-ui .document-card,
+.dark-ui .photo-upload-card,
+.dark-ui .sidebar-tip,
+.dark-ui .inspector-note,
+.dark-ui .help-card,
+.dark-ui .source-notice {
+  background: #203043;
+  border-color: #2e435c;
+}
+.dark-ui .field-content,
+.dark-ui .text-input,
+.dark-ui select,
+.dark-ui .number-control > div,
+.dark-ui .color-input,
+.dark-ui .text-color,
+.dark-ui .jd-input {
+  border-color: #35485e;
+  background-color: #1b293a;
+  color: #aec0d3;
+}
+.dark-ui .layer-count {
+  background: #24374d;
+}
+.dark-ui .layer-name {
+  color: #adbed0;
+}
+.dark-ui .template-thumb {
+  background: #fff;
+}
+.dark-ui .upload-zone,
+.dark-ui .import-modes > .chosen,
+.dark-ui .documents-list > button.current {
+  background: #21354b;
+  border-color: #3c5878;
+}
+.dark-ui .source-editor {
+  background: #132236;
+  border-color: #2a405d;
+  color: #a4bcd5;
+}
+.dark-ui .paper,
+.dark-ui .pdf-page {
+  color: #000;
+}
+.dark-ui .paper .resume-photo {
+  color: #000;
+}
+.dark-ui .brand-cv {
+  color: #8dabc9;
+}
+.dark-ui .textLayer {
+  color: transparent;
+}

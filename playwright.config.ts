@@ -2,6 +2,8 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { chromium, defineConfig, devices } from "@playwright/test";
 
+const reportDir = path.resolve(__dirname, "output/playwright/browser");
+
 function chromiumExecutable(): string | undefined {
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE)
     return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
@@ -38,10 +40,10 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [
     ["list"],
-    ["html", { outputFolder: "playwright-report", open: "never" }],
-    ["json", { outputFile: "test-results/e2e-results.json" }],
+    ["html", { outputFolder: path.join(reportDir, "report"), open: "never" }],
+    ["json", { outputFile: path.join(reportDir, "results.json") }],
   ],
-  outputDir: "test-results/browser",
+  outputDir: path.join(reportDir, "artifacts"),
   use: {
     ...devices["Desktop Chrome"],
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",

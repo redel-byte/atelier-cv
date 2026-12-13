@@ -124,8 +124,7 @@ async function extractPdf(window: Page, pdf: Buffer) {
 }
 async function openSource(window: Page) {
   await window
-    .locator(".workspace-view")
-    .getByRole("button", { name: /LaTeX|Source/i })
+    .getByRole("button", { name: "LaTeX workspace", exact: true })
     .click();
   await expect(
     window.locator('.cm-content[contenteditable="true"]'),
@@ -224,7 +223,6 @@ test("editable LaTeX compiles, exports exact source, keeps last good output on e
       { timeout: 75_000 },
     );
     await window
-      .locator(".workspace-view")
       .getByRole("button", { name: "PDF preview", exact: true })
       .click();
     await openSource(window);
@@ -308,10 +306,7 @@ test("editable LaTeX compiles, exports exact source, keeps last good output on e
     await window
       .getByRole("checkbox", { name: "Auto compile LaTeX", exact: true })
       .check();
-    await window
-      .locator(".workspace-view")
-      .getByRole("button", { name: "Editor", exact: true })
-      .click();
+    await window.getByRole("button", { name: "Editor", exact: true }).click();
     await expect(
       window.getByRole("textbox", { name: "Full name", exact: true }),
     ).toHaveText(originalName);
@@ -471,7 +466,7 @@ test("Windows AI settings test a real compatible endpoint, encrypt the key and i
         name: /AI settings|Configure AI|Provider settings/i,
       })
       .click();
-    const settings = window.getByRole("dialog", {
+    const settings = window.getByRole("region", {
       name: "AI provider settings",
       exact: true,
     });
@@ -516,6 +511,19 @@ test("Windows AI settings test a real compatible endpoint, encrypt the key and i
     expect(JSON.stringify(requests[0].body)).not.toMatch(
       /alex\.morgan|example\.com|verifiedResumeFields/i,
     );
+    const testedSettings = await window.evaluate(() =>
+      (globalThis as unknown as NativeWindow).atelierDesktop.ai.get(),
+    );
+    expect(testedSettings).not.toMatchObject({
+      provider: "compatible",
+      model: "qa-model",
+    });
+    const saveSettings = settings.getByRole("button", {
+      name: "Save settings",
+      exact: true,
+    });
+    await saveSettings.click();
+    await expect(saveSettings).toHaveCount(0);
     const publicSettings = await window.evaluate(() =>
       (globalThis as unknown as NativeWindow).atelierDesktop.ai.get(),
     );
@@ -536,7 +544,9 @@ test("Windows AI settings test a real compatible endpoint, encrypt the key and i
     ).toBe("");
     await mkdir("output/qa", { recursive: true });
     await window.screenshot({ path: "output/qa/ai-settings-connection.png" });
-    await settings.getByRole("button", { name: /Close/i }).click();
+    await window
+      .getByRole("button", { name: "Back to workspace", exact: true })
+      .click();
     // Opening inline suggestions must not disable or overwrite a custom source draft.
     await openSource(window);
     await window
@@ -549,9 +559,12 @@ test("Windows AI settings test a real compatible endpoint, encrypt the key and i
       .document.source as { enabled: boolean; code: string };
     expect(sourceBefore.enabled).toBe(true);
     expect(sourceBefore.code).toBe(validSource);
-    // Return to Assistant while remaining in the LaTeX workspace.
+    // Enter AI with the custom LaTeX draft still active.
     await window
       .getByRole("button", { name: "AI assistant", exact: true })
+      .click();
+    await window
+      .getByRole("tab", { name: "Job Tailoring", exact: true })
       .click();
     await window
       .getByRole("textbox", { name: "Job description", exact: true })
@@ -562,8 +575,12 @@ test("Windows AI settings test a real compatible endpoint, encrypt the key and i
       .getByRole("button", { name: "Analyze job description", exact: true })
       .click();
     await window
-      .getByRole("button", { name: "Show AI suggestions", exact: true })
-      .click({ timeout: 30_000 });
+      .getByRole("button", { name: "Review suggestions", exact: true })
+      .click({ timeout: 45_000 });
+    await window
+      .getByRole("button", { name: "Edit on resume", exact: true })
+      .first()
+      .click();
     const review = window.getByRole("region", {
       name: "AI suggestions",
       exact: true,

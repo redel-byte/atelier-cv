@@ -19,6 +19,24 @@ export type Snapshot = {
   createdAt: string;
   document: ResumeDocument;
 };
+export type GitHubPreferences = { profile: string; preferMcp: boolean };
+
+export async function loadGitHubPreferences(): Promise<GitHubPreferences | null> {
+  const bridge = desktop();
+  const saved = bridge
+    ? await bridge.storage("loadGitHubPreferences")
+    : await (await db()).get("settings", "github-preferences");
+  return (saved as GitHubPreferences | undefined) ?? null;
+}
+
+export async function saveGitHubPreferences(preferences: GitHubPreferences) {
+  const bridge = desktop();
+  if (bridge) {
+    await bridge.storage("saveGitHubPreferences", { preferences });
+    return;
+  }
+  await (await db()).put("settings", preferences, "github-preferences");
+}
 export async function saveDocument(document: ResumeDocument) {
   if (desktop()) {
     await desktop()!.storage("saveDocument", { document });

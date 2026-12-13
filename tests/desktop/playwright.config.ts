@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
 import path from "node:path";
 
+const reportDir = path.resolve(__dirname, "../../output/playwright/desktop");
+
 export default defineConfig({
   testDir: ".",
   testMatch: "**/*.desktop.ts",
@@ -9,27 +11,16 @@ export default defineConfig({
   timeout: 150_000,
   expect: { timeout: 25_000 },
   retries: 0,
-  outputDir: "../../test-results/desktop",
+  outputDir: path.join(reportDir, "artifacts"),
   reporter: [
     ["list"],
     [
       "html",
-      {
-        outputFolder: path.resolve(
-          __dirname,
-          "../../playwright-report/desktop",
-        ),
-        open: "never",
-      },
+      { outputFolder: path.join(reportDir, "report"), open: "never" },
     ],
     [
       "json",
-      {
-        outputFile: path.resolve(
-          __dirname,
-          "../../test-results/desktop-results.json",
-        ),
-      },
+      { outputFile: path.join(reportDir, "results.json") },
     ],
   ],
 });

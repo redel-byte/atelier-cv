@@ -11,6 +11,7 @@ import {
   Download,
   ChevronDown,
   Terminal,
+  Maximize2,
   Columns2,
   Code2,
   PanelLeft,
@@ -35,6 +36,7 @@ export default function SourceWorkspace({
   onAutoCompile,
   onReset,
   onExport,
+  onOpenPdf,
   onHistoryChange,
 }: {
   document: ResumeDocument;
@@ -47,12 +49,17 @@ export default function SourceWorkspace({
   onAutoCompile: (enabled: boolean) => void;
   onReset: () => void;
   onExport: (type: "pdf" | "tex" | "zip" | "json") => void;
+  onOpenPdf: () => void;
   onHistoryChange: (history: { undo: boolean; redo: boolean }) => void;
 }) {
   const previewRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const [showLogs, setShowLogs] = useState(false);
-  const [filesOpen, setFilesOpen] = useState(true);
+  const [stacked, setStacked] = useState(false);
+  const [desktopFilesOpen, setDesktopFilesOpen] = useState(true);
+  const [compactFilesOpen, setCompactFilesOpen] = useState(false);
+  const filesOpen = stacked ? compactFilesOpen : desktopFilesOpen;
+  const setFilesOpen = stacked ? setCompactFilesOpen : setDesktopFilesOpen;
   const [codeOpen, setCodeOpen] = useState(true);
   const [pdfOpen, setPdfOpen] = useState(true);
   function toggleCode() {
@@ -69,10 +76,17 @@ export default function SourceWorkspace({
   const [ratio, setRatio] = useState(0.49);
   const gridRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const query = window.matchMedia("(max-width: 680px)");
+    const update = () => setStacked(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
     if (!previewRef.current) return;
     const observer = new ResizeObserver(([entry]) => {
       if (entry.contentRect.width > 0)
-        setWidth(Math.max(260, Math.min(900, entry.contentRect.width - 38)));
+        setWidth(Math.max(160, Math.min(900, entry.contentRect.width - 12)));
     });
     observer.observe(previewRef.current);
     return () => observer.disconnect();
@@ -97,19 +111,26 @@ export default function SourceWorkspace({
     if (error) setShowLogs(true);
   }, [error]);
   const stale = doc.source?.baseFingerprint !== visualFingerprint(doc);
+  const split = codeOpen && pdfOpen;
+  const tracks = split
+    ? `minmax(0,${ratio}fr) 7px minmax(0,${1 - ratio}fr)`
+    : "minmax(0,1fr)";
+
+  function clampRatio(value: number) {
+    return Math.min(0.72, Math.max(0.28, value));
+  }
+
   function dragDivider(event: React.PointerEvent<HTMLDivElement>) {
     event.preventDefault();
     const target = event.currentTarget;
     target.setPointerCapture(event.pointerId);
     const move = (e: PointerEvent) => {
       const bounds = gridRef.current?.getBoundingClientRect();
-      if (bounds)
-        setRatio(
-          Math.max(
-            0.28,
-            Math.min(0.72, (e.clientX - bounds.left) / bounds.width),
-          ),
-        );
+      if (bounds) {
+        const offset = stacked ? e.clientY - bounds.top : e.clientX - bounds.left;
+        const size = stacked ? bounds.height : bounds.width;
+        if (size > 0) setRatio(clampRatio(offset / size));
+      }
     };
     const stop = () => {
       target.removeEventListener("pointermove", move);
@@ -123,6 +144,7 @@ export default function SourceWorkspace({
   return (
     <section
       className="source-workspace"
+      data-stacked={stacked}
       aria-label="LaTeX compilation workspace"
     >
       <div className="source-workspace-toolbar">
@@ -140,6 +162,7 @@ export default function SourceWorkspace({
             aria-label="Toggle project files"
             title="Toggle project files"
             aria-expanded={filesOpen}
+            aria-controls="source-project-files"
             onClick={() => setFilesOpen((value) => !value)}
           >
             <PanelLeft size={15} />
@@ -149,6 +172,7 @@ export default function SourceWorkspace({
             aria-label="Toggle source editor"
             title="Toggle source editor"
             aria-expanded={codeOpen}
+            aria-controls="source-code-pane"
             onClick={toggleCode}
           >
             <Code2 size={15} />
@@ -158,6 +182,7 @@ export default function SourceWorkspace({
             aria-label="Toggle source PDF preview"
             title="Toggle source PDF preview"
             aria-expanded={pdfOpen}
+            aria-controls="source-preview-pane"
             onClick={togglePdf}
           >
             <PanelRight size={15} />
@@ -188,8 +213,18 @@ export default function SourceWorkspace({
         </button>
         <button
           className="subtle-button"
+          onClick={onOpenPdf}
+          aria-label="PDF preview"
+          title="Open full-size PDF preview"
+        >
+          <Maximize2 size={15} />
+          PDF preview
+        </button>
+        <button
+          className="subtle-button"
           onClick={() => setShowLogs(!showLogs)}
           aria-expanded={showLogs}
+          aria-controls="source-compiler-logs"
         >
           <Terminal size={15} />
           Logs {error && <span className="source-error-count">1</span>}
@@ -217,7 +252,7 @@ export default function SourceWorkspace({
         </div>
       )}
       <div className="source-body">
-        <aside className="source-files" hidden={!filesOpen}>
+        <aside className="source-files" id="source-project-files" hidden={!filesOpen}>
           <div className="source-files-heading">
             <h3>Project files</h3>
             <button
@@ -233,6 +268,7 @@ export default function SourceWorkspace({
             onClick={() => {
               setCodeOpen(true);
               setActiveFile("tex");
+              setCompactFilesOpen(false);
               requestAnimationFrame(() =>
                 window.dispatchEvent(
                   new CustomEvent("atelier:source-command", {
@@ -251,6 +287,7 @@ export default function SourceWorkspace({
               onClick={() => {
                 setCodeOpen(true);
                 setActiveFile("photo");
+                setCompactFilesOpen(false);
               }}
             >
               <Image size={15} />
@@ -279,13 +316,11 @@ export default function SourceWorkspace({
           className="source-split"
           ref={gridRef}
           style={{
-            gridTemplateColumns:
-              codeOpen && pdfOpen
-                ? `minmax(0,${ratio}fr) 7px minmax(0,${1 - ratio}fr)`
-                : "minmax(0,1fr)",
+            gridTemplateColumns: stacked ? "minmax(0,1fr)" : tracks,
+            gridTemplateRows: stacked ? tracks : "minmax(0,1fr)",
           }}
         >
-          <div className="source-code-pane" hidden={!codeOpen}>
+          <div className="source-code-pane" id="source-code-pane" hidden={!codeOpen}>
             <div className="source-pane-heading">
               <span>
                 <FileCode2 size={14} />
@@ -326,22 +361,25 @@ export default function SourceWorkspace({
           </div>
           <div
             className="source-divider"
-            hidden={!codeOpen || !pdfOpen}
+            hidden={!split}
             role="separator"
             aria-label="Resize source and PDF panes"
-            aria-orientation="vertical"
+            aria-orientation={stacked ? "horizontal" : "vertical"}
+            aria-controls="source-code-pane"
+            aria-valuemin={28}
+            aria-valuemax={72}
+            aria-valuenow={Math.round(ratio * 100)}
             tabIndex={0}
             onPointerDown={dragDivider}
             onKeyDown={(e) => {
-              if (e.key === "ArrowLeft" || e.key === "ArrowRight")
-                e.preventDefault();
-              if (e.key === "ArrowLeft")
-                setRatio((r) => Math.max(0.28, r - 0.025));
-              if (e.key === "ArrowRight")
-                setRatio((r) => Math.min(0.72, r + 0.025));
+              const previous = stacked ? "ArrowUp" : "ArrowLeft";
+              const next = stacked ? "ArrowDown" : "ArrowRight";
+              if (e.key !== previous && e.key !== next) return;
+              e.preventDefault();
+              setRatio((value) => clampRatio(value + (e.key === previous ? -0.025 : 0.025)));
             }}
           />
-          <div className="source-pdf-pane" hidden={!pdfOpen}>
+          <div className="source-pdf-pane" id="source-preview-pane" hidden={!pdfOpen}>
             <div className="source-pane-heading">
               <span>
                 <Columns2 size={14} />
@@ -395,6 +433,7 @@ export default function SourceWorkspace({
       {showLogs && (
         <section
           className="source-logs"
+          id="source-compiler-logs"
           aria-label="LaTeX compiler diagnostics"
         >
           <header>

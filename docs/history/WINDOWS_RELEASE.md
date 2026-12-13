@@ -62,4 +62,4 @@ $env:ATELIER_DESKTOP_EXE = (Resolve-Path '.\release\win-unpacked\Atelier CV.exe'
 npm run test:desktop
 ```
 
-Stop the desktop application before rebuilding; Windows locks running executable/resource folders. The `desktop:dist` script checks build success before packaging. Keep [desktop architecture and native verification](DESKTOP.md) and the root [README](../README.md) with the release handoff.
+Stop the desktop application before rebuilding; Windows locks running executable/resource folders. The `desktop:dist` script checks build success before packaging. Keep [desktop architecture and native verification](../DESKTOP.md) and the root [README](../../README.md) with the release handoff.

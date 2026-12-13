@@ -84,10 +84,15 @@ async function mode(
   window: Page,
   value: "Editor" | "LaTeX workspace" | "PDF preview",
 ) {
-  await window
-    .locator(".workspace-view")
-    .getByRole("button", { name: value, exact: true })
-    .click();
+  const visual = window.getByRole("button", {
+    name: "Visual canvas",
+    exact: true,
+  });
+  if (value === "Editor" && (await visual.isVisible())) {
+    await visual.click();
+    return;
+  }
+  await window.getByRole("button", { name: value, exact: true }).click();
 }
 
 async function exportFile(
@@ -161,17 +166,28 @@ async function localReview(window: Page) {
     .getByRole("button", { name: "AI assistant", exact: true })
     .click();
   await window
+    .getByRole("tab", { name: "Evidence & Context", exact: true })
+    .click();
+  await window
+    .getByRole("checkbox", { name: "Use my GitHub repositories via local MCP" })
+    .uncheck();
+  await window.getByLabel("GitHub profile", { exact: true }).fill("");
+  await window.getByRole("tab", { name: "Job Tailoring", exact: true }).click();
+  await window
     .getByRole("textbox", { name: "Job description", exact: true })
     .fill(
       "Full Stack Developer\nRequired: Python, SQL, React, Node.js and Docker. Build accessible web interfaces and reliable APIs. Teamwork and organisation are essential; communication and problem solving matter. AWS is preferred.",
     );
   await window
-    .getByRole("checkbox", { name: "Use my GitHub repositories via local MCP" })
-    .uncheck();
-  await window.getByLabel("GitHub profile", { exact: true }).fill("");
-  await window
     .getByRole("button", { name: "Analyze job description", exact: true })
     .click();
+  await expect(
+    window.getByRole("region", {
+      name: "Resume job compatibility",
+      exact: true,
+    }),
+  ).toBeVisible({ timeout: 75_000 });
+  await mode(window, "Editor");
   await window
     .getByRole("button", { name: "Show AI suggestions", exact: true })
     .click({ timeout: 75_000 });
@@ -200,7 +216,7 @@ test("mode switching retains the editors and every surrounding panel can close a
     for (const [name, target] of [
       ["Toggle left sidebar", ".left-sidebar"],
       ["Toggle right sidebar", ".right-sidebar"],
-      ["Toggle navigation rail", ".tool-rail"],
+      ["Toggle navigation rail", "#app-workspaces"],
     ]) {
       const toggle = window.getByRole("button", { name, exact: true });
       await expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -338,13 +354,6 @@ test("three-axis AI suggestions stay in the editor, allow other edits and accept
     await expect(
       window.getByRole("region", { name: "AI suggestion review", exact: true }),
     ).toHaveCount(0);
-    await window.getByText("Resume assessment", { exact: true }).click();
-    await expect(
-      window.getByRole("region", {
-        name: "Resume job compatibility",
-        exact: true,
-      }),
-    ).toBeVisible();
     const axis = (value: string) =>
       review.locator(`[data-proposal-axis="${value}"]`).first();
     for (const value of ["profile", "technical", "transversal"]) {
@@ -396,15 +405,22 @@ test("three-axis AI suggestions stay in the editor, allow other edits and accept
     await expect(draftField).toHaveText(summary.text);
     expect(await project(window, app, exports, "rejected")).toEqual(original);
     // Re-open the same source document in a fresh local analysis to review a new draft.
-    const analysisButton = window.getByRole("button", {
-      name: "Analyze job description",
-      exact: true,
-    });
-    if (!(await analysisButton.isVisible()))
-      await window
-        .getByRole("button", { name: "AI assistant", exact: true })
-        .click();
-    await analysisButton.click();
+    await window
+      .getByRole("button", { name: "AI assistant", exact: true })
+      .click();
+    await window
+      .getByRole("tab", { name: "Job Tailoring", exact: true })
+      .click();
+    await window
+      .getByRole("button", { name: "Edit job description", exact: true })
+      .click();
+    await window
+      .getByRole("button", { name: "Analyze job description", exact: true })
+      .click();
+    await expect(
+      window.getByRole("heading", { name: "Analysis results", exact: true }),
+    ).toBeVisible({ timeout: 75_000 });
+    await mode(window, "Editor");
     await window
       .getByRole("button", { name: "Show AI suggestions", exact: true })
       .click({ timeout: 75_000 });
@@ -508,7 +524,7 @@ test("Ollama discovers local models and saves its selection without a key", asyn
     await window
       .getByRole("button", { name: "AI settings", exact: true })
       .click();
-    const settings = window.getByRole("dialog", {
+    const settings = window.getByRole("region", {
       name: "AI provider settings",
       exact: true,
     });
@@ -567,10 +583,9 @@ test("Ollama discovers local models and saves its selection without a key", asyn
     await settings
       .getByRole("button", { name: "Load models", exact: true })
       .click();
-    await expect.poll(() => fixture.modelRequests).toEqual([
-      { authorization: undefined },
-      { authorization: undefined },
-    ]);
+    await expect
+      .poll(() => fixture.modelRequests)
+      .toEqual([{ authorization: undefined }, { authorization: undefined }]);
     const savedAfter = await window.evaluate(() =>
       (globalThis as unknown as WorkspaceWindow).atelierDesktop.ai.get(),
     );

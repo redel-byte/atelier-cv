@@ -13,6 +13,7 @@ export type PublicAISettings = {
   baseUrl: string;
   model: string;
   hasKey: boolean;
+  keyUnreadable?: boolean;
   configured: boolean;
   keyStorage: "windows-protected" | "unavailable";
   updatedAt?: string;
@@ -35,6 +36,6 @@ export type AIConnectionResult = {
 export type NativeAISettings = {
   get: () => Promise<PublicAISettings>;
   save: (input: AISettingsInput) => Promise<PublicAISettings>;
-  test: () => Promise<AIConnectionResult>;
-  models: () => Promise<{ models: string[] }>;
+  test: (input?: AISettingsInput) => Promise<AIConnectionResult>;
+  models: (input?: AISettingsInput) => Promise<{ models: string[] }>;
 };

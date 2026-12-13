@@ -1,28 +1,43 @@
-node_modules/
-.next/
+# Local settings and credentials
 .env
 .env.*
 !.env.example
-.audio-env/
+ai-settings.json
 .agents/
 .aws/
 .codex/
-.npm-cache/
 *.key
 *.pem
-tmp/
-test-results/
-playwright-report/
-__pycache__/
-*.tsbuildinfo
+*.pfx
+*.p12
+
+# Dependencies, virtual environments, and caches
+node_modules/
+.next/
+.audio-env/
+.npm-cache/
 .venv/
-output/
-desktop-build/
-release/
-desktop-test-results/
-desktop-playwright-report/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.tsbuildinfo
 next-env.d.ts
 public/vendor/pdf.worker.min.mjs
+
+# Generated builds, test reports, and local diagnostics
+desktop-build/
+release/
+output/
+tmp/
+coverage/
+*.log
+test-results/
+playwright-report/
+desktop-test-results/
+desktop-playwright-report/
+/Atelier-CV-Setup-*.exe
+/Atelier-CV-Setup-*.exe.blockmap
+/Atelier-CV-Portable-*.exe
 
 # Local archives, excluded from the public source and test fixtures.
 reference/

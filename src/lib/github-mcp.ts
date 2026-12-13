@@ -10,8 +10,7 @@ import {
   githubCandidates,
   githubUsername,
   hasProjectTechnology,
-  projectRelevance,
-  projectTechnologies,
+  manifestEvidence,
   rankGithubProjects,
   type GithubCatalog,
   type GithubProject,
@@ -107,31 +106,6 @@ function serverExecutable() {
     if (existsSync(installed)) return installed;
   }
   return "github-mcp-server";
-}
-
-function manifestEvidence(path: string, text: string, job: string) {
-  let dependencies: string[];
-  if (/\.json$/i.test(path)) {
-    const data = JSON.parse(text);
-    dependencies = Object.keys({
-      ...data?.dependencies,
-      ...data?.devDependencies,
-      ...data?.require,
-      ...data?.["require-dev"],
-    })
-      .filter((name) => /^[\w@./-]{1,100}$/.test(name))
-      .map((name) =>
-        path === "package.json" && name === "next" ? "next (Next.js)" : name,
-      );
-  } else {
-    dependencies = projectTechnologies(text);
-  }
-  return dependencies.length
-    ? `${path} dependencies: ${dependencies
-        .sort((a, b) => projectRelevance(b, job) - projectRelevance(a, job))
-        .join(", ")
-        .slice(0, 600)}`
-    : "";
 }
 
 export async function loadMcpGithubProjects(
@@ -242,8 +216,10 @@ export async function loadMcpGithubProjects(
             const available = root.filter(
               (file) => file.type === "file" && (file.size ?? 0) <= 128_000,
             );
-            const readmeFile = available.find((file) =>
-              /^readme(?:\.(?:md|markdown|rst|txt|adoc))?$/i.test(file.name),
+            const readmeFile = available.find(
+              (file) =>
+                file.size !== 0 &&
+                /^readme(?:\.(?:md|markdown|rst|txt|adoc))?$/i.test(file.name),
             );
             const dependencyFiles = available
               .filter((file) => manifests.test(file.name))

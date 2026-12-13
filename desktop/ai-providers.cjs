@@ -238,6 +238,21 @@ function modelText(provider, data) {
     .join("");
 }
 
+/** @param {number} status */
+function providerHttpError(status) {
+  if (status === 401)
+    return "The provider rejected the API key. Check the key and try again.";
+  if (status === 403)
+    return "The provider denied access. Check the account and model permissions.";
+  if (status === 404)
+    return "The provider endpoint or model was not found. Check the base URL and model name.";
+  if (status === 429)
+    return "The provider rate limit or account quota was reached. Check the account and try again later.";
+  if (status === 400)
+    return "The provider rejected the request. Check the selected provider, base URL and model name.";
+  return `The provider returned HTTP ${status}. Try again or check its service status.`;
+}
+
 module.exports = {
   providerPresets,
   providerUrl,
@@ -245,4 +260,5 @@ module.exports = {
   modelNames,
   chatRequest,
   modelText,
+  providerHttpError,
 };

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { modelText, requestApiModel } from "./api-model";
-import { providerUrl } from "../../desktop/ai-providers.cjs";
+import { providerHttpError, providerUrl } from "../../desktop/ai-providers.cjs";
 import { profileTextProblem, resumeSectionInstructions, sectionForField } from "./section-editing";
 import { projectRelevance } from "./github-projects";
 import {
@@ -938,7 +938,7 @@ ${resumeSectionInstructions}`,
   );
   if (!response.ok)
     throw new Error(
-      `The AI provider returned HTTP ${response.status}. Check server configuration; your resume has not changed.`,
+      `${providerHttpError(response.status)} Your resume has not changed.`,
     );
   const raw = modelText(provider, await response.json());
   if (!raw.trim())

@@ -8,6 +8,7 @@ const {
   modelNames,
   chatRequest,
   modelText,
+  providerHttpError,
 } = require("./ai-providers.cjs");
 
 const DEFAULTS = {
@@ -128,19 +129,6 @@ async function responseJson(response) {
     throw Error("The provider did not return valid JSON.");
   }
 }
-function httpError(status) {
-  if (status === 401)
-    return "The provider rejected the API key. Check the key and try again.";
-  if (status === 403)
-    return "The provider denied access. Check the account and model permissions.";
-  if (status === 404)
-    return "The provider endpoint or model was not found. Check the base URL and model name.";
-  if (status === 429)
-    return "The provider rate limit or account quota was reached. Check the account and try again later.";
-  if (status === 400)
-    return "The provider rejected the test request. Check the selected provider, base URL and model name.";
-  return `The provider returned HTTP ${status}. Try again or check its service status.`;
-}
 function safeResponse(text, key) {
   let result = text;
   if (key) result = result.split(key).join("[key redacted]");
@@ -185,33 +173,54 @@ function createAISettings({
       );
     }
   }
-  const scopedKey = (settings) =>
+  function keyProvider(settings) {
+    if (settings.keyProvider !== undefined) return settings.keyProvider;
+    if (settings.keyBaseUrl === settings.baseUrl) return settings.provider;
+    return (
+      Object.keys(providerPresets).find(
+        (provider) =>
+          provider !== "local" &&
+          providerPresets[provider].baseUrl &&
+          providerPresets[provider].baseUrl === settings.keyBaseUrl,
+      ) ?? settings.provider
+    );
+  }
+  const scopedKey = (settings, target = settings) =>
     !!settings.encryptedKey &&
-    settings.keyBaseUrl === settings.baseUrl &&
-    (settings.keyProvider ?? settings.provider) === settings.provider;
+    settings.keyBaseUrl === target.baseUrl &&
+    keyProvider(settings) === target.provider;
   async function publicSettings(settings) {
     const protectedStorage = await encryptionAvailable(safeStorage);
     const hasKey = scopedKey(settings);
+    const keyUnreadable =
+      hasKey &&
+      !(await decrypt(safeStorage, settings.encryptedKey).catch(() => ""));
     return {
       provider: settings.provider,
       baseUrl: settings.baseUrl,
       model: settings.model,
       hasKey,
+      keyUnreadable,
       configured:
         settings.provider !== "local" &&
         !!settings.model &&
+        !keyUnreadable &&
         (!providerPresets[settings.provider].requiresKey || hasKey),
       keyStorage: protectedStorage ? "windows-protected" : "unavailable",
       ...(settings.updatedAt ? { updatedAt: settings.updatedAt } : {}),
     };
   }
-  async function settingsAndKey() {
+  async function settingsAndKey(input) {
     await writeQueue;
-    const settings = await read();
+    const saved = await read();
+    const settings = input === undefined ? saved : inputSettings(input);
     const key =
-      settings.provider !== "local" && scopedKey(settings)
-        ? await decrypt(safeStorage, settings.encryptedKey)
-        : "";
+      settings.provider === "local" || settings.clearKey
+        ? ""
+        : settings.apiKey ||
+          (scopedKey(saved, settings)
+            ? await decrypt(safeStorage, saved.encryptedKey)
+            : "");
     return { settings, key };
   }
   async function request(endpoint, options, timeout, provider) {
@@ -223,7 +232,7 @@ function createAISettings({
       });
       if (!response.ok) {
         await response.body?.cancel();
-        throw Error(httpError(response.status));
+        throw Error(providerHttpError(response.status));
       }
       return await responseJson(response);
     } catch (error) {
@@ -260,16 +269,18 @@ function createAISettings({
           const previous = await read();
           let encryptedKey = previous.encryptedKey,
             keyBaseUrl = previous.keyBaseUrl,
-            keyProvider = previous.keyProvider ?? previous.provider;
+            savedKeyProvider = keyProvider(previous);
           if (clean.clearKey) {
             encryptedKey = "";
             keyBaseUrl = "";
-            keyProvider = "";
+            savedKeyProvider = "";
           }
           if (clean.apiKey) {
             encryptedKey = await encrypt(safeStorage, clean.apiKey);
             keyBaseUrl = clean.baseUrl;
-            keyProvider = clean.provider;
+            savedKeyProvider = clean.provider;
+          } else if (!clean.clearKey && scopedKey(previous, clean)) {
+            await decrypt(safeStorage, encryptedKey);
           }
           const saved = {
             schemaVersion: 1,
@@ -278,7 +289,7 @@ function createAISettings({
             model: clean.model,
             encryptedKey,
             keyBaseUrl,
-            keyProvider,
+            keyProvider: savedKeyProvider,
             updatedAt: new Date().toISOString(),
           };
           await fs.mkdir(path.dirname(filename), { recursive: true });
@@ -315,8 +326,8 @@ function createAISettings({
             AI_PROVIDER: settings.provider,
           };
     },
-    async models() {
-      const { settings, key } = await settingsAndKey();
+    async models(input) {
+      const { settings, key } = await settingsAndKey(input);
       if (settings.provider === "local")
         throw Error("Local evidence analysis does not use a model list.");
       if (providerPresets[settings.provider].requiresKey && !key)
@@ -353,8 +364,8 @@ function createAISettings({
         .slice(0, 200);
       return { models };
     },
-    async test() {
-      const { settings, key } = await settingsAndKey();
+    async test(input) {
+      const { settings, key } = await settingsAndKey(input);
       if (settings.provider === "local")
         return {
           ok: true,

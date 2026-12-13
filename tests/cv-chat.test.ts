@@ -205,6 +205,41 @@ describe("GitHub evidence discovery", () => {
       calls.every((url) => url.startsWith("https://api.github.com/")),
     ).toBe(true);
   });
+  it("uses public JavaScript manifests to verify frameworks missing from the README", async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      if (url.includes("/users/")) {
+        return Response.json([
+          {
+            name: "cv-studio",
+            language: "TypeScript",
+            description: "Resume editor",
+          },
+        ]);
+      }
+      if (url.endsWith("/languages")) return Response.json({ TypeScript: 100 });
+      if (url.endsWith("/contents/package.json")) {
+        return Response.json({
+          encoding: "base64",
+          content: Buffer.from(
+            JSON.stringify({
+              dependencies: { next: "1", react: "1" },
+              devDependencies: { "@playwright/test": "1" },
+            }),
+          ).toString("base64"),
+        });
+      }
+      return new Response(null, { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const catalog = await loadGithubProjects(
+      "js-manifest-test",
+      "Build Next.js and React apps with Playwright and TypeScript.",
+    );
+    expect(catalog.projects[0].manifest).toContain("next (Next.js)");
+    expect(catalog.projects[0].manifest).toContain("react");
+    expect(catalog.projects[0].manifest).toContain("@playwright/test");
+    expect(catalog.warnings).toEqual([]);
+  });
 });
 
 describe("chat API", () => {
@@ -375,4 +410,105 @@ describe("chat API", () => {
       "invalid draft",
     );
   });
+  it("bounds long Groq chat turns even when configured through the OpenAI preset", async () => {
+    vi.stubEnv("AI_BASE_URL", "https://api.groq.com/openai/v1");
+    vi.stubEnv("AI_PROVIDER", "openai");
+    vi.stubEnv("AI_MODEL", "qwen/qwen3.8-27b");
+    const doc = seed();
+    const fields = editableFields(doc);
+    for (const { id } of fields) {
+      findField(doc, id)!.text =
+        "Supported original wording and detailed experience. ".repeat(110);
+    }
+    const passes = vi.fn(async (_url: unknown, options: RequestInit) => {
+      const wire = JSON.parse(options.body as string);
+      const input = JSON.parse(wire.messages[1].content);
+      expect(wire.max_tokens).toBeLessThanOrEqual(2400);
+      expect(wire.messages[1].content.length).toBeLessThan(14000);
+      expect(input.conversation.at(-1).content).toBe(
+        "Can I have more room on the page?",
+      );
+      expect(input.editableFields[0]).not.toHaveProperty("text");
+      expect(
+        input.sources.some(
+          ({ id }: { id: string }) => id === input.editableFields[0].id,
+        ),
+      ).toBe(true);
+      expect(wire.messages[0].content).toContain("Apply compact spacing");
+      return Response.json({
+        choices: [
+          { message: { content: '{"reply":"Try Apply compact spacing."}' } },
+        ],
+      });
+    });
+    vi.stubGlobal("fetch", passes);
+    const response = await POST(
+      request({
+        document: doc,
+        jd: "Job responsibilities and skills. ".repeat(200),
+        messages: [
+          ...Array.from({ length: 12 }, () => ({
+            role: "user",
+            content: "Earlier career context. ".repeat(120),
+          })),
+          { role: "user", content: "Can I have more room on the page?" },
+        ],
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect((await response.json()).draft.reply).toContain("compact spacing");
+    expect(passes).toHaveBeenCalledOnce();
+  });
+  it.each([true, false])(
+    "retries a provider 413 once with a smaller request, success=%s",
+    async (success) => {
+      vi.stubEnv("AI_BASE_URL", "https://example.invalid/v1");
+      vi.stubEnv("AI_PROVIDER", "compatible");
+      vi.stubEnv("AI_MODEL", "fixture-model");
+      const tooLarge = () => new Response(null, { status: 413 });
+      const fetcher = vi.fn(async (_url: unknown, _options: RequestInit) =>
+        tooLarge(),
+      );
+      fetcher
+        .mockImplementationOnce(async () => tooLarge())
+        .mockImplementationOnce(async () =>
+          success
+            ? Response.json({
+                choices: [
+                  {
+                    message: {
+                      content:
+                        '{"reply":"Try reducing the space between entries."}',
+                    },
+                  },
+                ],
+              })
+            : tooLarge(),
+        );
+      vi.stubGlobal("fetch", fetcher);
+      const response = await POST(
+        request({
+          document: seed(),
+          jd: "Relevant technical responsibilities. ".repeat(300),
+          messages: [
+            { role: "user", content: "How can I make more room in my CV?" },
+          ],
+        }),
+      );
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      const [first, second] = fetcher.mock.calls.map(([, init]) =>
+        JSON.parse(init.body as string),
+      );
+      expect(second.max_tokens).toBeLessThan(first.max_tokens);
+      expect(second.messages[1].content.length).toBeLessThan(
+        first.messages[1].content.length,
+      );
+      expect(
+        JSON.parse(second.messages[1].content).conversation.at(-1).content,
+      ).toBe("How can I make more room in my CV?");
+      expect(response.status).toBe(success ? 200 : 502);
+      if (!success)
+        expect((await response.json()).error).toContain("request limit");
+    },
+  );
 });

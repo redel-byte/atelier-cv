@@ -135,6 +135,33 @@ export function projectRelevance(text: string, job: string): number {
   return score;
 }
 
+export function manifestEvidence(name: string, text: string, job: string) {
+  let dependencies: string[];
+  if (/\.json$/i.test(name)) {
+    const data = JSON.parse(text);
+    dependencies = Object.keys({
+      ...data?.dependencies,
+      ...data?.devDependencies,
+      ...data?.require,
+      ...data?.["require-dev"],
+    })
+      .filter((dependency) => /^[\w@./-]{1,100}$/.test(dependency))
+      .map((dependency) =>
+        name === "package.json" && dependency === "next"
+          ? "next (Next.js)"
+          : dependency,
+      );
+  } else {
+    dependencies = projectTechnologies(text);
+  }
+  return dependencies.length
+    ? `${name} dependencies: ${dependencies
+        .sort((a, b) => projectRelevance(b, job) - projectRelevance(a, job))
+        .join(", ")
+        .slice(0, 600)}`
+    : "";
+}
+
 export function githubProjectText(project: GithubProject): string {
   return [
     `Repository: ${project.name}`,
@@ -273,6 +300,11 @@ export async function loadGithubProjects(
           )
             ? github(`${path}/contents/composer.json`, true)
             : Promise.resolve(null),
+          /javascript|typescript|react|next\.?js|node\.?js/i.test(
+            `${repo.language} ${repo.name} ${repo.description}`,
+          )
+            ? github(`${path}/contents/package.json`, true)
+            : Promise.resolve(null),
         ]);
         const readme =
           details[0].status === "fulfilled"
@@ -283,7 +315,7 @@ export async function loadGithubProjects(
             : null;
         const languages =
           details[1].status === "fulfilled" ? details[1].value : null;
-        let manifest = "";
+        const manifests: string[] = [];
         const frameworks: string[] = [];
         if (details[2].status === "fulfilled" && details[2].value) {
           try {
@@ -298,7 +330,9 @@ export async function loadGithubProjects(
               const dependencies = Object.entries(composer.require ?? {})
                 .filter(([, version]) => typeof version === "string")
                 .slice(0, 30);
-              manifest = `composer.json dependencies: ${dependencies.map(([name, version]) => `${name} ${version}`).join(", ")}`;
+              manifests.push(
+                `composer.json dependencies: ${dependencies.map(([name, version]) => `${name} ${version}`).join(", ")}`,
+              );
               if (dependencies.some(([name]) => name === "laravel/framework"))
                 frameworks.push("Laravel");
             }
@@ -306,6 +340,30 @@ export async function loadGithubProjects(
             warnings.push(
               `${name}: composer.json could not be read; framework claims rely on other evidence.`,
             );
+          }
+        }
+        if (details[3].status === "fulfilled" && details[3].value) {
+          const file = details[3].value as {
+            encoding?: string;
+            content?: string;
+          };
+          if (
+            file.encoding === "base64" &&
+            file.content &&
+            file.content.length <= 180_000
+          ) {
+            try {
+              const dependencies = manifestEvidence(
+                "package.json",
+                Buffer.from(file.content, "base64").toString("utf8"),
+                job,
+              );
+              if (dependencies) manifests.push(dependencies);
+            } catch {
+              warnings.push(
+                `${name}: package.json could not be read; framework claims rely on other evidence.`,
+              );
+            }
           }
         }
         if (details.some((d) => d.status === "rejected"))
@@ -334,7 +392,7 @@ export async function loadGithubProjects(
               : "",
           fork: Boolean(repo.fork),
           frameworks,
-          manifest,
+          manifest: manifests.join("\n"),
         };
       }),
     );

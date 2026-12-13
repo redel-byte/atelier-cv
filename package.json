@@ -1,6 +1,6 @@
 {
   "name": "atelier-cv",
-  "version": "1.6.0",
+  "version": "1.6.2",
   "private": true,
   "scripts": {
     "dev": "next dev --webpack --hostname 127.0.0.1",

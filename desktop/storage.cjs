@@ -9,6 +9,11 @@ const folders = {
   assets: "assets",
   snapshots: "snapshots",
 };
+const validGitHubPreferences = (value) =>
+  typeof value?.profile === "string" &&
+  value.profile === value.profile.trim() &&
+  /^(?:[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?)?$/i.test(value.profile) &&
+  typeof value.preferMcp === "boolean";
 
 function createStorage(userData) {
   const root = path.resolve(userData, "workspace");
@@ -96,6 +101,23 @@ function createStorage(userData) {
         }
         case "listDocuments":
           return list("documents");
+        case "loadGitHubPreferences": {
+          const saved = await read(path.join(root, "github-preferences.json"));
+          return validGitHubPreferences(saved)
+            ? { profile: saved.profile, preferMcp: saved.preferMcp }
+            : null;
+        }
+        case "saveGitHubPreferences": {
+          const { preferences } = args;
+          if (!validGitHubPreferences(preferences))
+            throw Error("Invalid GitHub integration preferences.");
+          const { profile, preferMcp } = preferences;
+          await write(path.join(root, "github-preferences.json"), {
+            profile,
+            preferMcp,
+          });
+          return null;
+        }
         case "putAsset": {
           const a = args.asset;
           if (
@@ -158,6 +180,9 @@ function createStorage(userData) {
             await fs.rm(target, { recursive: true, force: true });
           }
           await fs.rm(path.join(root, "active.json"), { force: true });
+          await fs.rm(path.join(root, "github-preferences.json"), {
+            force: true,
+          });
           return null;
         }
         default:

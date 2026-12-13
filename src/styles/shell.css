@@ -1,0 +1,164 @@
+.studio {
+  height: 100dvh;
+  min-height: 550px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  overflow: hidden;
+}
+.topbar {
+  height: 76px;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 23px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+  z-index: 30;
+  background: var(--surface);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -1.1px;
+}
+.brand-cv {
+  color: #7d8da0;
+  font-weight: 400;
+  margin-left: 4px;
+}
+.brand-mark {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 37px;
+  background: var(--ink);
+  border-radius: 10px 10px 10px 3px;
+  color: white;
+  font-family: Georgia, serif;
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1;
+  padding-bottom: 5px;
+  letter-spacing: -3px;
+}
+.brand-mark > span {
+  position: absolute;
+  right: 3px;
+  bottom: 0;
+  font-family: Inter, sans-serif;
+  font-size: 21px;
+  color: #97b4df;
+  letter-spacing: 0;
+}
+.top-divider {
+  width: 1px;
+  height: 29px;
+  background: var(--line);
+  margin: 0 2px;
+}
+.document-title-wrap {
+  min-width: 150px;
+  max-width: 350px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.document-title {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.save-state {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.save-state svg {
+  color: #5d8d7b;
+}
+.topbar-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.undo-group {
+  display: flex;
+  gap: 3px;
+  border-right: 1px solid var(--line);
+  padding-right: 15px;
+}
+.export-button {
+  background: #173b5e;
+  border-color: #173b5e;
+  gap: 9px;
+  padding-left: 15px;
+  padding-right: 11px;
+}
+.export-wrap {
+  position: relative;
+}
+.export-menu {
+  position: absolute;
+  right: 0;
+  top: 46px;
+  width: 300px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: 0 12px 40px #142a4026;
+  z-index: 80;
+}
+.export-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  padding: 12px 10px;
+  border-radius: 5px;
+}
+.export-menu > button:hover {
+  background: var(--soft);
+}
+.export-menu strong,
+.export-menu small {
+  display: block;
+}
+.export-menu strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+.export-menu small {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.menu-tag {
+  margin-left: auto;
+  background: #edf2f8;
+  font-size: 9px;
+  padding: 4px;
+  border-radius: 3px;
+  color: #708097;
+}
+.studio-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
