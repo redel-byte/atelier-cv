@@ -53,6 +53,36 @@ afterEach(async () => {
 });
 
 describe("Windows desktop document storage", () => {
+  it("persists a public GitHub profile and source preference without saving other fields", async () => {
+    expect(await storage.request("loadGitHubPreferences")).toBeNull();
+    const preferences = { profile: "fictional-candidate", preferMcp: true };
+    await storage.request("saveGitHubPreferences", {
+      preferences: { ...preferences, token: "test-only-field" },
+    });
+    const reopened = createStorage(path.join(temporary, "application-data"));
+    expect(await reopened.request("loadGitHubPreferences")).toEqual(
+      preferences,
+    );
+    expect(
+      JSON.parse(
+        await readFile(
+          path.join(storage.root, "github-preferences.json"),
+          "utf8",
+        ),
+      ),
+    ).toEqual(preferences);
+    await expect(
+      storage.request("saveGitHubPreferences", {
+        preferences: {
+          profile: "https://example.test/private?token=example",
+          preferMcp: true,
+        },
+      }),
+    ).rejects.toThrow("Invalid GitHub integration preferences");
+    await reopened.request("clearLocalData");
+    expect(await storage.request("loadGitHubPreferences")).toBeNull();
+  });
+
   it("starts empty, stores independent documents, and reopens the last saved one", async () => {
     expect(await storage.request("loadActive")).toBeNull();
     expect(await storage.request("listDocuments")).toEqual([]);

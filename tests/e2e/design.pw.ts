@@ -1,6 +1,28 @@
 import { expect, test } from "@playwright/test";
 import { unzipSync, strFromU8 } from "fflate";
-import { exportDownload, openEditor } from "./helpers";
+import { exportDownload, openEditor, openWorkspace } from "./helpers";
+
+test("global styles can be reset independently of page setup", async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.getByRole("button", { name: "Styles", exact: true }).click();
+  const paperSize = page.getByRole("combobox", { name: "Paper size" });
+  const font = page.getByRole("combobox", { name: "Font family" });
+  const starterSize = await paperSize.inputValue();
+  const starterFont = await font.inputValue();
+  await paperSize.selectOption("Letter");
+  await font.selectOption("Helvetica");
+  await page.getByRole("button", { name: "Reset styles", exact: true }).click();
+  await expect(font).toHaveValue(starterFont);
+  await expect(paperSize).toHaveValue("Letter");
+  await font.selectOption("Helvetica");
+  await page
+    .getByRole("button", { name: "Reset page and styles", exact: true })
+    .click();
+  await expect(paperSize).toHaveValue(starterSize);
+  await expect(font).toHaveValue(starterFont);
+});
 
 test("photo upload, fit, dimensions and source package preserve an actual image asset", async ({
   page,
@@ -144,6 +166,7 @@ test("reimporting a project remaps document and photo IDs without overwriting th
   incoming.document.header.headline.text = "Imported project kept separate";
   // Deliberately retain all exported IDs and replace only the asset bytes.
   incoming.assets[0].data = replacementPhoto;
+  await openWorkspace(page, "Documents");
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await page.getByLabel("Import a file", { exact: true }).setInputFiles({
     name: "same-ids.json",
@@ -169,10 +192,7 @@ test("reimporting a project remaps document and photo IDs without overwriting th
   expect(imported.document.header.photoAssetId).not.toBe(originalPhotoId);
   expect(imported.assets[0].id).toBe(imported.document.header.photoAssetId);
   expect(imported.assets[0].data).toBe(replacementPhoto);
-  await page
-    .getByRole("button", { name: "My resumes", exact: true })
-    .first()
-    .click();
+  await openWorkspace(page, "Documents");
   const resumes = page.locator(".documents-list > button");
   await expect(resumes).toHaveCount(2);
   await resumes

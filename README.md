@@ -14,23 +14,23 @@ The builds are unsigned local builds. No signing certificate or public update se
 
 The first-run resume is **Alex Morgan**, a wholly fictional French example. Names, contact links, employer, projects, education and language levels are examples, not the original owner's personal resume. It preserves the supplied A4 layout and editable sections. Replace the example facts with your own before applying for a role.
 
-Use **File > New example resume** or **My resumes > New example resume** for another copy. Existing drafts are retained. The public test suite uses fictional resumes in TeX and PDF format. See [fictional starter checks](docs/FICTIONAL_STARTER.md).
+Use **File > New example resume** or **Documents > New example resume** for another copy. Existing drafts are retained. The public test suite uses fictional resumes in TeX and PDF format. See [fictional starter checks](docs/FICTIONAL_STARTER.md).
 
 Resumes, photos and named versions are saved in `%APPDATA%\Atelier CV\workspace`. The application flushes the current draft before closing. Data is independent of browser storage and of changing internal service ports. Export an **Editable project JSON** for backups or transfer to another PC. To transfer a draft from the earlier browser prototype, export its JSON there and import it in the desktop application.
 
 ## Use the editor
 
-1. Double-click text on the paper, type, and press Enter. Properties changes typography, links and geometry. Drag sections or entries in Content; keyboard sorting uses Space, arrows, Space.
-2. Use Styles, Templates and Assets to adjust the layout, accents and photo. Undo/redo reverses content, style and order changes. History stores named versions.
+1. In **Editor**, double-click text on the paper, type, and press Enter. **Properties** changes the selected element’s formatting, links and geometry. In **Content**, drag sections or entries, or sort them with Space, the arrow keys, and Space again.
+2. Use **Styles** for paper size, margins and typography. **Templates** controls the overall design and **Assets** manages the photo. Undo and redo reverse content, style and order changes. Save checkpoints from **History** or open version history from **Documents**.
 3. **PDF preview** renders the real compilation. TeX determines PDF line breaks and pages. The Export menu also offers editable Word, `.tex`, a LaTeX/asset ZIP and the JSON project. The desktop app uses the Windows save dialog.
 4. Import a digital PDF, compare it with editable reconstruction, correct text and save as a separate resume. Scanned PDFs have a clear OCR fallback; OCR is not included.
-5. Configure a model and paste a job description in Assistant. **Analyze job description** uses GitHub MCP with desktop Ollama or searches the public profile you enter. Use **Accept** or **Refuse** beside the affected CV section or in the Assistant pane. See the [GitHub MCP setup and CV chat guide](docs/CV_CHAT.md).
+5. Open **AI assistant** to use **Chat** or **Job Tailoring**. Configure a model in **Settings** when needed and use **Evidence & Context** to opt into GitHub lookup. Open **Suggestion Review** to accept or reject changes individually, or preview job wording on the paper. See the [GitHub MCP setup and CV chat guide](docs/CV_CHAT.md).
 
-The three panel buttons beside the workspace breadcrumb toggle the navigation rail, left sidebar and right sidebar. Close buttons also appear inside the sidebars. These controls stay available when panels are closed. Editor, LaTeX and PDF views keep their mounted editors and rendered output, preserving source history and avoiding a fresh viewer load on every switch. Motion respects the Windows reduced-motion preference.
+The button in the app header toggles the navigation rail. The left and right buttons above the visual canvas restore the editor’s tool panel and inspector. The visual canvas, LaTeX and PDF views stay mounted during workspace changes, preserving source history and the current rendering. Motion respects reduced-motion preferences.
 
 ## Edit LaTeX source
 
-Open the **LaTeX** workspace tab or **View > LaTeX source workspace**. The first visit creates an editable `main.tex` from your visual resume. Edit it directly beside the real PDF preview. **Auto compile** recompiles after a short typing pause; turn it off to compile only with **Recompile** or **Ctrl+Enter**. Resize the divider to give code or PDF more space. Toolbar buttons toggle project files, source and PDF panes; closing one main pane keeps the other available. **Logs** can also close and reopen.
+Open **LaTeX** from the navigation rail or **View > LaTeX source workspace**. The first visit creates an editable `main.tex` from your visual resume. Edit it directly beside the real PDF preview. **Auto compile** recompiles after a short typing pause; turn it off to compile only with **Recompile** or **Ctrl+Enter**. Resize the divider to give code or PDF more space. Toolbar buttons toggle project files, source and PDF panes; closing one main pane keeps the other available. **Logs** can also close and reopen.
 
 **Logs** shows compiler diagnostics. Click a line-numbered error to jump to its location in `main.tex`. A failed compilation keeps the last successful PDF visible while you correct the source. PDF and source exports use the active source draft, and **Save project ZIP** includes `main.tex`, resume JSON and the current photo when present. Autosave and editable JSON backups retain the source draft and its auto-compile setting.
 
@@ -46,9 +46,9 @@ For a local development check, run `npm ci` and `npm run dev`, open the editor a
 
 ## Review AI suggestions on the resume
 
-After analysis, Assistant presents an overall documented fit assessment: strengths, transferable experience, missing or unverified requirements, and practical improvements. Three section summaries cover **Profile**, **Technical skills** and **Transversal skills**. Each identifies available suggestions or explains why more evidence is needed or no useful change is available. Keyword coverage remains available under **Keyword evidence**; it is a heuristic, not a hiring prediction.
+After analysis, **Job Tailoring** presents an overall documented fit assessment: strengths, transferable experience, missing or unverified requirements, and practical improvements. Three section summaries cover **Profile**, **Technical skills** and **Transversal skills**. Each identifies available suggestions or explains why more evidence is needed or no useful change is available. Keyword coverage remains available under **Keyword evidence**; it is a heuristic, not a hiring prediction.
 
-Choose **Edit on resume** to focus a suggestion in the main editor. Its wording appears in the highlighted resume field and the synchronized **Proposed text** input. **Accept suggestion**, **Accept edited text** and **Reject suggestion** sit beside the same resume; there is no separate acceptance workspace. Other resume fields remain editable while a suggestion is pending. Use **Preview suggested PDF** to inspect its actual LaTeX output, then **Resume editing** to continue on the paper.
+Choose **Edit on resume** to focus a suggestion in the main editor. Its wording appears in the highlighted resume field and the synchronized **Proposed text** input. **Accept suggestion**, **Accept edited text** and **Reject suggestion** sit beside the same resume. **Suggestion Review** brings together the pending and reviewed proposals from tailoring and chat. Other resume fields remain editable while a suggestion is pending. Use **Preview suggested PDF** to inspect its actual LaTeX output, then **Resume editing** to continue on the paper.
 
 Previewing or rejecting does not apply the proposed change. The first accepted suggestion creates a separate tailored variant; later accepted edits build on that variant. Wording you revise is an explicit user edit. Pending suggestion drafts survive view/panel switches during the current session, but must be accepted to retain them after closing. Custom LaTeX stays separate: suggestions use the structured resume and do not rewrite handwritten macros. See [version 1.5 behavior and verification](docs/history/TAILORING_1_5.md); [the earlier workspace report](docs/history/WORKSPACE_RELEASE.md) records historical behavior.
 
@@ -120,7 +120,7 @@ The tests exercise real native windows, PDF compilation, file writes, reconstruc
 
 ## Optional AI provider
 
-Open **Help > AI provider settings** or **AI settings** in Assistant to choose **Local model** (Ollama) or **API model**. Model choices come from the selected service. The application never downloads a model automatically.
+Open **Help > AI provider settings** or **Settings > Artificial intelligence** to choose **Local model** (Ollama) or **API model**. Model choices come from the selected service. The application never downloads a model automatically.
 
 For the installed local model, choose **Local model**, keep `http://127.0.0.1:11434/v1`, click **Load installed models**, select **qwen3:8b** and click **Test connection**. Start Ollama first if its service is stopped. Local Ollama normally needs no API key. A cold model can take longer, and the settings test allows up to 90 seconds. Version 1.4 passed a real local-model profile-tailoring request in about 18 seconds; the reviewed wording also appeared in the compiled PDF.
 
@@ -130,7 +130,7 @@ For the local web app or Compose, set `AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL` a
 
 Settings apply without restarting. **Save settings** appears only when data has changed and disappears after saving or restoring the saved values. The API key is encrypted for your Windows account using DPAPI, stored separately from resumes and never included in project or source exports. A blank key retains the saved key for the same endpoint; changing endpoints never forwards the old endpoint's credential. Do not send API keys in chat. See [AI setup and connection testing](docs/AI_SETUP.md).
 
-After the connection test succeeds, click **Save settings** to activate the model. Choose Local model or API model in Assistant and analyze a job description. Contact fields are excluded and identifying contact strings are redacted. Analysis validates the model's structured proposals. Automated checks exercise native and compatible APIs using local HTTP fixtures.
+After the connection test succeeds, click **Save settings** to activate the model. Open **AI assistant > Job Tailoring** to analyze a job description with the configured model or run an evidence-only assessment. Contact fields are excluded and identifying contact strings are redacted. Analysis validates the model's structured proposals. Automated checks exercise native and compatible APIs using local HTTP fixtures.
 
 Model proposals are schema-validated, source-backed and individually accepted/rejected. Unsupported claims, new metrics, credentials and qualifications are rejected. Profile drafts preserve an existing introduction and integrate documented relevant skills, with an optional existing project/experience sentence. Old generated skill prefixes are removed before composition, preventing repeated “Compétences clés” chains. Technical and transversal lists can prioritize or focus on their existing job-relevant items. Missing skills are reported as gaps. You can revise wording yourself and explicitly choose **Accept edited text**.
 
@@ -151,9 +151,9 @@ The model can also prioritize strengths and gaps from a verified evidence catalo
 
 For web-only development or optional server hosting, the original `dev:all`, `build`, `start` and Docker Compose files remain developer tools; the Windows executables are the primary application delivery.
 
-## Version 1.5 tailoring and inline editing
+## Version 1.5 tailoring and inline editing history
 
-Assistant retains exactly two choices: **Local model** and **API model**. Analysis now covers the three requested resume axes and shows a general compatibility assessment. Suggestion editing, acceptance and rejection share the main resume editor. Save settings remains visible only for changed data.
+In version 1.5, Assistant offered two choices: **Local model** and **API model**. Analysis now covers the three requested resume axes and shows a general compatibility assessment. Suggestion editing, acceptance and rejection share the main resume editor. Save settings remains visible only for changed data.
 
 Profile composition uses a natural introduction with documented skills and an optional supporting source sentence. Reanalysis recognizes earlier generated prefixes and avoids accumulating keyword-only lines. Technical and transversal proposals use existing list items; absent qualifications remain clearly marked as gaps.
 

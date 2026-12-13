@@ -176,7 +176,10 @@ export function suggestRepositoryProjects(
       const stack = [...new Set(matches)];
       if (!stack.length) return [];
 
-      const existing = matchingEntry(doc, { name: project.name, url });
+      const existing = findSuggestedProjectEntry(doc, {
+        name: project.name,
+        url,
+      });
       const current = existing?.body?.text.trim() ?? "";
       // Keep manually authored details. Only migrate the app's old stack suffix
       // when the repository still verifies every item in that line.
@@ -228,7 +231,7 @@ export function suggestRepositoryProjects(
     .map(({ suggestion }) => suggestion);
 }
 
-function matchingEntry(
+export function findSuggestedProjectEntry(
   doc: ResumeDocument,
   project: Pick<ProjectSuggestion, "name" | "url">,
 ) {
@@ -250,13 +253,13 @@ export function checkProjectSuggestion(
   project: ProjectSuggestion,
 ) {
   if (
-    JSON.stringify(matchingEntry(doc, project)) !==
-    JSON.stringify(matchingEntry(baseline, project))
+    JSON.stringify(findSuggestedProjectEntry(doc, project)) !==
+    JSON.stringify(findSuggestedProjectEntry(baseline, project))
   )
     throw Error(
       "This project changed after analysis. Run the analysis again before accepting.",
     );
-  if (!matchingEntry(doc, project)) {
+  if (!findSuggestedProjectEntry(doc, project)) {
     const section = doc.sections.find(
       (value) => value.type === "projects" && value.visible,
     );
@@ -271,7 +274,7 @@ export function updateSuggestedProject(
 ) {
   const url = repositoryLink(project.url);
   if (!url) throw Error("The project must have a valid GitHub repository URL.");
-  const existing = matchingEntry(doc, project);
+  const existing = findSuggestedProjectEntry(doc, project);
   if (existing) {
     if (existing.body) existing.body.text = project.description;
     else if (project.description) existing.body = newField(project.description);

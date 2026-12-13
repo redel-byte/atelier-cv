@@ -4,7 +4,9 @@ import {
   exportDownload,
   extractPdf,
   extractedText,
+  openAIView,
   openEditor,
+  openWorkspace,
 } from "./helpers";
 
 test("review an unrelated PDF, reconstruct editable text, change it and export a new PDF", async ({
@@ -12,6 +14,7 @@ test("review an unrelated PDF, reconstruct editable text, change it and export a
   request,
 }) => {
   await openEditor(page);
+  await openWorkspace(page, "Documents");
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await page
     .getByLabel("Import a file", { exact: true })
@@ -48,12 +51,19 @@ test("review an unrelated PDF, reconstruct editable text, change it and export a
 test("JD analysis exposes evidence and gaps, supports reject/accept and preserves the original variant", async ({
   page,
 }) => {
+  const attempts: { useProvider: boolean; github: string; githubMcp: boolean }[] = [];
   await page.route("**/api/ai", async (route) => {
-    const input = route.request().postDataJSON();
-    const response = await route.fetch({
-      postData: { ...input, github: "", useProvider: false },
+    const request = route.request().postDataJSON();
+    attempts.push({
+      useProvider: request.useProvider,
+      github: request.github,
+      githubMcp: request.githubMcp,
     });
-    await route.fulfill({ response });
+    if (request.useProvider) {
+      await route.fulfill({ status: 502, json: { error: "Fixture model unavailable" } });
+      return;
+    }
+    await route.continue();
   });
   await openEditor(page);
   const originalTitle = await page
@@ -62,10 +72,8 @@ test("JD analysis exposes evidence and gaps, supports reject/accept and preserve
   const originalSummary = await page
     .locator('#resume-paper [data-field="section-summary-body"]')
     .innerText();
-  await page
-    .locator(".right-tabs")
-    .getByRole("button", { name: /^Assistant/ })
-    .click();
+  await openWorkspace(page, "AI assistant");
+  await openAIView(page, "Job Tailoring");
   await page
     .getByRole("textbox", { name: "Job description", exact: true })
     .fill(
@@ -74,12 +82,27 @@ test("JD analysis exposes evidence and gaps, supports reject/accept and preserve
   await page
     .getByRole("button", { name: "Analyze job description", exact: true })
     .click();
-  await page.getByText("Resume assessment", { exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Analysis results", exact: true }),
+  ).toBeVisible();
+  expect(attempts).toEqual([
+    { useProvider: true, github: "", githubMcp: false },
+    { useProvider: false, github: "", githubMcp: false },
+  ]);
+  await expect(page.getByText("The configured model could not finish.", { exact: false })).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Job description", exact: true }),
+  ).toHaveCount(0);
+  const assessment = page.getByRole("region", {
+    name: "Resume job compatibility",
+  });
+  await expect(assessment).toBeVisible();
   await page.getByText("Keyword evidence", { exact: true }).click();
   await expect(page.getByText(/Terraform/).last()).toBeVisible();
-  await expect(page.getByText(/heuristic|ATS ranking/i).first()).toBeVisible();
+  await expect(assessment.getByText(/ATS score/i)).toBeVisible();
+  await openAIView(page, "Suggestion Review");
   const reject = page.getByRole("button", {
-    name: "Refuse suggestion",
+    name: "Reject suggestion",
     exact: true,
   });
   const accept = page.getByRole("button", {
@@ -89,25 +112,32 @@ test("JD analysis exposes evidence and gaps, supports reject/accept and preserve
   await expect(reject.first()).toBeVisible();
   const count = await accept.count();
   expect(count).toBeGreaterThanOrEqual(2);
-  await page
-    .getByText("Current wording and evidence", { exact: true })
-    .first()
-    .click();
+  await page.getByText("Supporting evidence", { exact: true }).first().click();
+  const firstSuggestion = page.getByRole("article").first();
   await expect(
-    page.getByText(originalSummary, { exact: true }).last(),
+    firstSuggestion.getByText(originalSummary, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    firstSuggestion.getByRole("heading", { name: "Resume", exact: true }),
   ).toBeVisible();
   await reject.last().click();
   await expect(accept).toHaveCount(count - 1);
+  await openWorkspace(page, "Editor");
   await expect(
     page.locator('#resume-paper [data-field="section-summary-body"]'),
   ).toHaveText(originalSummary);
+  await openWorkspace(page, "AI assistant");
+  await openAIView(page, "Suggestion Review");
   await accept.first().click();
+  await openWorkspace(page, "Editor");
   await expect(
     page.locator('#resume-paper [data-field="section-summary-body"]'),
   ).not.toHaveText(originalSummary);
   await expect(
     page.getByRole("textbox", { name: "Document title", exact: true }),
   ).toHaveValue(/^Resume Variant — /);
+  await openWorkspace(page, "AI assistant");
+  await openAIView(page, "Suggestion Review");
   await page.getByRole("button", { name: "Compare PDF", exact: true }).click();
   const compare = page.getByRole("dialog", {
     name: "Original and tailored",
@@ -118,14 +148,12 @@ test("JD analysis exposes evidence and gaps, supports reject/accept and preserve
     originalSummary.slice(0, 30),
   );
   await page.getByRole("button", { name: "Close dialog", exact: true }).click();
+  await openWorkspace(page, "Editor");
   await page.getByRole("button", { name: /^Undo \(/ }).click();
   await expect(
     page.locator('#resume-paper [data-field="section-summary-body"]'),
   ).toHaveText(originalSummary);
-  await page
-    .getByRole("button", { name: "My resumes", exact: true })
-    .first()
-    .click();
+  await openWorkspace(page, "Documents");
   const resumes = page.locator(".documents-list > button");
   await expect(resumes).toHaveCount(2);
   await resumes

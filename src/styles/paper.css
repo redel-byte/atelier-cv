@@ -1,0 +1,396 @@
+/* Local fonts and document layout. */
+@font-face {
+  font-family: "Latin Modern";
+  src: url("/fonts/lmroman10-regular.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Latin Modern";
+  src: url("/fonts/lmroman10-bold.otf") format("opentype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Latin Modern";
+  src: url("/fonts/lmroman10-italic.otf") format("opentype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Latin Modern";
+  src: url("/fonts/lmroman10-bolditalic.otf") format("opentype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+.paper {
+  position: relative;
+  background: #fff;
+  color: #000;
+  overflow: visible;
+  box-sizing: border-box;
+  font-weight: 400;
+  text-rendering: optimizeLegibility;
+}
+.paper p {
+  margin: 0;
+}
+.paper .resume-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-height: 30mm;
+  position: relative;
+  margin-bottom: 0;
+}
+.paper .header-text {
+  width: 72%;
+  flex-shrink: 0;
+}
+.resume-name {
+  font-size: 24.88pt;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 3pt;
+  white-space: pre-wrap;
+}
+.resume-headline {
+  font-size: 14.4pt;
+  color: var(--accent);
+  line-height: 1.2;
+  margin-bottom: 6pt;
+}
+.resume-contacts {
+  font-size: 10pt;
+  line-height: 1.12;
+}
+.contact-divider {
+  white-space: pre;
+  padding: 0 5pt;
+}
+.resume-photo {
+  flex-shrink: 0;
+  border: 0.4pt solid #222;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: "Latin Modern", serif;
+  font-size: 8pt;
+  padding: 0;
+  color: #111;
+}
+.resume-photo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.resume-photo:has(img) {
+  border: 0;
+}
+.photo-icon {
+  display: none;
+}
+.resume-photo:hover .photo-icon {
+  display: block;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.resume-section {
+  position: relative;
+  margin-top: var(--section-before);
+}
+.resume-section h2 {
+  font-size: var(--heading-size);
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--accent);
+  border-bottom: 0.4pt solid var(--accent);
+  margin: 0 0 var(--section-after);
+  padding: 0 0 1.6pt;
+  white-space: pre-wrap;
+}
+.resume-section .entry-body {
+  text-align: justify;
+}
+.skills-table {
+  font-size: 10pt;
+  line-height: 1.2;
+}
+.entry-skill {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 12pt;
+  align-items: start;
+}
+.skills-table {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 12pt;
+}
+.skills-table .entry-skill {
+  display: contents;
+}
+.skill-label {
+  font-weight: 700;
+  max-width: 55mm;
+  align-self: center;
+}
+.skill-value {
+  min-width: 0;
+  text-align: justify;
+}
+.entry-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 7pt;
+  line-height: 1.2;
+}
+.entry-title {
+  font-weight: 700;
+  min-width: 0;
+}
+.entry-date {
+  font-style: italic;
+  white-space: pre;
+  text-align: right;
+  margin-left: auto;
+}
+.entry-subtitle {
+  font-size: 10pt;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.2;
+}
+.entry-project {
+  margin-bottom: var(--entry-spacing);
+}
+.entry-project:last-child {
+  margin-bottom: 0;
+}
+.entry-education {
+  margin-bottom: 5pt;
+}
+.entry-education:last-child {
+  margin-bottom: 0;
+}
+.entry-education .entry-date {
+  font-style: normal;
+}
+.entry-bullet {
+  padding-left: 8pt;
+  text-indent: -8pt;
+}
+.editable {
+  position: relative;
+  cursor: text;
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 1px;
+}
+.editable:empty:before {
+  content: attr(data-placeholder);
+  color: #c0c7ce;
+}
+.editable:hover {
+  box-shadow: 0 0 0 1px #508ce856;
+  background: #508ce808;
+}
+.editable.is-selected {
+  box-shadow: 0 0 0 1px #4b84d3;
+  background: #528fe80a;
+  border-radius: 1px;
+}
+.editable.is-editing {
+  box-shadow: 0 0 0 1.5px #4b84d3;
+  background: #f9fcff;
+  cursor: text;
+}
+.editable:focus-visible {
+  outline: 1px solid #4b84d3;
+  outline-offset: 2px;
+}
+.section-handle {
+  position: absolute;
+  left: -20px;
+  top: 0;
+  display: flex;
+  align-items: center;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.95);
+  transform-origin: top left;
+}
+.resume-section:hover > .section-handle,
+.section-selected > .section-handle {
+  opacity: 1;
+  pointer-events: auto;
+}
+.section-handle button {
+  width: 16px;
+  height: 20px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9f1ff;
+  color: #5484be;
+  border-radius: 2px;
+  cursor: grab;
+}
+.section-handle span {
+  display: none;
+}
+.section-selected {
+  outline: 1px solid #588bd177;
+  outline-offset: 4px;
+}
+.paper.show-grid:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background-image:
+    linear-gradient(#93b5df1e 1px, transparent 1px),
+    linear-gradient(90deg, #93b5df1e 1px, transparent 1px);
+  background-size: 5mm 5mm;
+}
+.paper.show-grid:after {
+  content: "";
+  position: absolute;
+  inset: 5mm 8mm;
+  pointer-events: none;
+  z-index: 4;
+  border-left: 1px dashed #5e91d35c;
+  border-right: 1px dashed #5e91d35c;
+}
+.paper.freeform > .resume-section {
+  margin: 0;
+}
+.freeform > .resume-section:hover {
+  outline: 1px solid #6192d1;
+}
+.template-modern h2 {
+  letter-spacing: 0.2pt;
+}
+.template-minimal h2 {
+  font-weight: 400;
+}
+.break-before:before {
+  content: "New page in PDF";
+  position: absolute;
+  left: 0;
+  top: -13px;
+  color: #aab4bf;
+  font-family: Inter, sans-serif;
+  font-size: 8px;
+}
+.pdf-page {
+  position: relative;
+  background: #fff;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 4px #142a4012;
+  overflow: hidden;
+}
+.pdf-page canvas {
+  display: block;
+}
+.pdf-link {
+  position: absolute;
+  z-index: 5;
+}
+.pdf-link:hover {
+  background: #4e89dd28;
+}
+.textLayer {
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 2;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+    scale(var(--min-font-size-inv));
+}
+.textLayer .markedContent {
+  display: contents;
+}
+.textLayer ::selection {
+  background: #83aaff66;
+}
+.textLayer br::selection {
+  background: transparent;
+}
+
+.paper.template-minimal h2 {
+  border-bottom: 0;
+}
+
+/* Preserve blank semantic fields without painting editing placeholders on paper. */
+.paper .editable:empty:before {
+  content: "";
+}
+.paper .editable.is-selected:empty:before,
+.paper .editable.is-editing:empty:before {
+  content: attr(data-placeholder);
+}
+
+.paper .editable.uncertain:not(.is-selected) {
+  border-bottom: 1px dotted #c8a66a;
+}
+
+.pdf-preview {
+  position: relative;
+}
+.pdf-render-status {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  z-index: 4;
+  color: #68849e;
+  background: #f5f9fbef;
+  border: 1px solid #dce7ef;
+  padding: 6px 9px;
+  border-radius: 5px;
+  font:
+    10px Inter,
+    sans-serif;
+  pointer-events: none;
+}
+
+.paper [data-ai-proposal="true"] {
+  outline: 1px solid #62ab85;
+  border-radius: 2px;
+  background: #e4f3e9;
+  box-shadow: 0 0 0 3px #e4f3e966;
+}

@@ -15,6 +15,24 @@ export async function openEditor(page: Page) {
   ).toBeVisible();
 }
 
+export async function openWorkspace(
+  page: Page,
+  name:
+    "Documents" | "Editor" | "LaTeX workspace" | "AI assistant" | "Settings",
+) {
+  await page
+    .getByRole("navigation", { name: "Workspaces", exact: true })
+    .getByRole("button", { name, exact: true })
+    .click();
+}
+
+export async function openAIView(
+  page: Page,
+  name: "Chat" | "Job Tailoring" | "Evidence & Context" | "Suggestion Review",
+) {
+  await page.getByRole("tab", { name, exact: true }).click();
+}
+
 export async function editHeadline(page: Page, value: string) {
   const field = page.getByRole("textbox", { name: "Job title", exact: true });
   await field.dblclick();

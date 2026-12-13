@@ -5,13 +5,16 @@ import {
   Check,
   CheckCheck,
   Eye,
-  LoaderCircle,
   PencilLine,
   RotateCcw,
   ShieldCheck,
   Sparkles,
-  X,
 } from "lucide-react";
+import {
+  SuggestionActions,
+  SuggestionEvidence,
+  SuggestionStatus,
+} from "@/features/ai/SuggestionReview";
 import type { Analysis, Proposal } from "@/lib/ai";
 import type { ResumeDocument } from "@/lib/schema";
 import {
@@ -99,7 +102,11 @@ export default function AISuggestions({
             }}
           >
             <span>{reviewTargetLabel(document, p)}</span>
-            <small>{decisions[p.id] ?? "Suggested edit"}</small>
+            {decisions[p.id] ? (
+              <SuggestionStatus decision={decisions[p.id]} />
+            ) : (
+              <small>Suggested edit</small>
+            )}
             {decisions[p.id] === "accepted" && <Check size={13} />}
           </button>
         ))}
@@ -137,17 +144,15 @@ export default function AISuggestions({
               </button>
             </div>
             <p className="ai-suggestions-reason">{proposal.reason}</p>
-            <details>
-              <summary>Current wording</summary>
+            <SuggestionEvidence label="Current wording">
               <p>{proposal.before}</p>
-            </details>
-            <details>
-              <summary>Supporting evidence</summary>
+            </SuggestionEvidence>
+            <SuggestionEvidence>
               <h4>Job description</h4>
               <p>{proposal.jdEvidence}</p>
               <h4>Your CV</h4>
               <p>{proposal.resumeEvidence}</p>
-            </details>
+            </SuggestionEvidence>
             {proposal.requiresUserConfirmation && (
               <label className="confirm-claim">
                 <input
@@ -204,37 +209,21 @@ export default function AISuggestions({
             <ShieldCheck size={12} />
             Draft text is saved only after you accept.
           </p>
-          <div>
-            <button
-              className="subtle-button"
-              aria-label="Reject suggestion"
-              disabled={applying}
-              onClick={() => {
-                setError("");
-                onReject(proposal.id);
-              }}
-            >
-              <X size={14} />
-              Reject
-            </button>
-            <button
-              className="accept-button"
-              aria-label={edited ? "Accept edited text" : "Accept suggestion"}
-              disabled={
-                applying ||
-                !!problem ||
-                (proposal.requiresUserConfirmation && !confirmed[proposal.id])
-              }
-              onClick={() => void accept()}
-            >
-              {applying ? (
-                <LoaderCircle size={14} className="spin" />
-              ) : (
-                <Check size={14} />
-              )}
-              {edited ? "Accept edited text" : "Accept suggestion"}
-            </button>
-          </div>
+          <SuggestionActions
+            disabled={applying}
+            applying={applying}
+            acceptDisabled={
+              !!problem ||
+              (proposal.requiresUserConfirmation && !confirmed[proposal.id])
+            }
+            acceptText={edited ? "Accept edited text" : "Accept suggestion"}
+            onAccept={() => void accept()}
+            acceptLabel={edited ? "Accept edited text" : "Accept suggestion"}
+            onReject={() => {
+              setError("");
+              onReject(proposal.id);
+            }}
+          />
         </footer>
       )}
     </section>

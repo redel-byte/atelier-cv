@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { openEditor } from "./helpers";
+import { openAIView, openEditor, openWorkspace } from "./helpers";
 
-test("the main analysis shows GitHub suggestions with independent decisions in the Assistant", async ({
+test("job analysis sends scoped GitHub context and preserves independent project decisions", async ({
   page,
 }) => {
   await page.route("**/api/ai", async (route) => {
@@ -38,13 +38,15 @@ test("the main analysis shows GitHub suggestions with independent decisions in t
     });
   });
   await openEditor(page);
-  await page
-    .locator(".right-tabs")
-    .getByRole("button", { name: /^Assistant/ })
-    .click();
+  await openWorkspace(page, "AI assistant");
+  await openAIView(page, "Evidence & Context");
   await page
     .getByRole("checkbox", { name: "Use my GitHub repositories via local MCP" })
     .check();
+  await page
+    .getByRole("checkbox", { name: "Include GitHub evidence in job analysis" })
+    .check();
+  await openAIView(page, "Job Tailoring");
   await page
     .getByRole("textbox", { name: "Job description", exact: true })
     .fill(
@@ -53,6 +55,7 @@ test("the main analysis shows GitHub suggestions with independent decisions in t
   await page
     .getByRole("button", { name: "Analyze job description", exact: true })
     .click();
+  await openAIView(page, "Suggestion Review");
   const projects = page.getByRole("region", {
     name: "GitHub project suggestions",
   });
@@ -62,21 +65,25 @@ test("the main analysis shows GitHub suggestions with independent decisions in t
   await expect(
     page.getByRole("region", { name: "AI suggestions", exact: true }),
   ).toHaveCount(0);
-  await projects.getByRole("button", { name: "Refuse billing-demo" }).click();
+  await projects.getByRole("button", { name: "Reject billing-demo" }).click();
+  await openWorkspace(page, "Editor");
   const margin = page.getByRole("complementary", {
     name: "Suggestion beside your resume",
   });
   await margin.getByText("Project", { exact: true }).click();
   await expect(margin.getByText("invoice-demo", { exact: true })).toBeVisible();
   await margin.getByRole("button", { name: "Accept", exact: true }).click();
-  await expect(projects.getByText("Accepted", { exact: true })).toBeVisible();
-  await expect(projects.getByText("Refused", { exact: true })).toBeVisible();
   await expect(
     page.locator("#resume-paper").getByText("invoice-demo", { exact: true }),
   ).toBeVisible();
   await expect(
     page.locator("#resume-paper").getByText("billing-demo", { exact: true }),
   ).toHaveCount(0);
+  await openWorkspace(page, "AI assistant");
+  await openAIView(page, "Suggestion Review");
+  await expect(projects.getByText("Accepted", { exact: true })).toBeVisible();
+  await expect(projects.getByText("Rejected", { exact: true })).toBeVisible();
+  await openWorkspace(page, "Editor");
   await page.getByRole("button", { name: /^Undo \(/ }).click();
   await expect(
     page.locator("#resume-paper").getByText("invoice-demo", { exact: true }),
@@ -114,17 +121,23 @@ test("shows GitHub MCP matches when Ollama cannot draft a revision", async ({
     });
   });
   await openEditor(page);
-  await page
-    .locator(".right-tabs")
-    .getByRole("button", { name: /^Assistant/ })
-    .click();
+  await openWorkspace(page, "AI assistant");
+  await openAIView(page, "Evidence & Context");
   const useMcp = page.getByRole("checkbox", {
     name: "Use my GitHub repositories via local MCP",
   });
   await useMcp.check();
   await page
+    .getByRole("checkbox", { name: "Include GitHub evidence in chat" })
+    .check();
+  await page
+    .getByRole("checkbox", { name: "Include the job description in chat" })
+    .check();
+  await openAIView(page, "Job Tailoring");
+  await page
     .getByRole("textbox", { name: "Job description", exact: true })
     .fill("Build and maintain backend services with TypeScript.");
+  await openAIView(page, "Chat");
   await page
     .getByLabel("Message your CV assistant")
     .fill("Find projects for this job.");
@@ -132,6 +145,7 @@ test("shows GitHub MCP matches when Ollama cannot draft a revision", async ({
   await expect(page.locator(".cv-chat").getByRole("alert")).toContainText(
     "Ollama could not load the model.",
   );
+  await openAIView(page, "Evidence & Context");
   await page.getByText("GitHub repository candidates", { exact: true }).click();
   await expect(page.getByRole("link", { name: "private-api" })).toBeVisible();
   await expect(page.getByText("(private) · TypeScript")).toBeVisible();
@@ -203,19 +217,26 @@ test("chat revisions can be refined, reviewed, applied and undone", async ({
     });
   });
   await openEditor(page);
-  await page
-    .locator(".right-tabs")
-    .getByRole("button", { name: /^Assistant/ })
-    .click();
+  const field = page.locator(
+    '#resume-paper [data-field="section-summary-body"]',
+  );
+  const before = await field.innerText();
+  await openWorkspace(page, "AI assistant");
+  await openAIView(page, "Job Tailoring");
   await page
     .getByRole("textbox", { name: "Job description", exact: true })
     .fill(
       "Backend engineer: build Python APIs with PostgreSQL, Docker and integration tests.",
     );
+  await openAIView(page, "Evidence & Context");
   await page.getByLabel("GitHub profile", { exact: true }).fill("candidate");
-  const before = await page
-    .locator('#resume-paper [data-field="section-summary-body"]')
-    .innerText();
+  await page
+    .getByRole("checkbox", { name: "Include GitHub evidence in chat" })
+    .check();
+  await page
+    .getByRole("checkbox", { name: "Include the job description in chat" })
+    .check();
+  await openAIView(page, "Chat");
   await page
     .getByLabel("Message your CV assistant")
     .fill(
@@ -223,33 +244,40 @@ test("chat revisions can be refined, reviewed, applied and undone", async ({
     );
   await page.getByRole("button", { name: "Send message", exact: true }).click();
   await expect(
-    page.getByText("Review your CV revision", { exact: true }),
+    page.getByRole("button", { name: "Review 2 suggestions", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.locator('#resume-paper [data-field="section-summary-body"]'),
-  ).toHaveText(before);
+  await openWorkspace(page, "Editor");
+  await expect(field).toHaveText(before);
+  await openWorkspace(page, "AI assistant");
+  await openAIView(page, "Chat");
   await page
     .getByLabel("Message your CV assistant")
     .fill("Make the introduction more concise.");
   await page.getByRole("button", { name: "Send message", exact: true }).click();
-  await expect(page.locator("#chat-edit-0")).toHaveValue(
+  await expect(
+    page.getByRole("log", { name: "CV conversation" }),
+  ).toContainText("Here is a more concise introduction");
+  await page
+    .getByRole("button", { name: "Review 2 suggestions", exact: true })
+    .click();
+  const review = page.getByRole("region", { name: "Chat suggestions" });
+  await expect(
+    review.getByRole("textbox", { name: "Proposed wording" }),
+  ).toHaveValue(
     "Services API Python et PostgreSQL, avec Docker et tests d’intégration.",
   );
   expect(requests[1].previousDraft.edits).toHaveLength(1);
   expect(requests[1].messages).toHaveLength(3);
   expect(requests[0].github).toBe("candidate");
   expect(requests[0].jd).toContain("Backend engineer");
-  await page
-    .locator(".cv-chat-review")
-    .screenshot({ path: "output/qa/cv-chat-review.png" });
-  await page
-    .locator(".cv-chat-review > details")
-    .getByRole("button", { name: "Accept", exact: true })
+  await review.screenshot({ path: "output/qa/cv-chat-review.png" });
+  await review
+    .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  await page
-    .locator(".cv-chat-project")
-    .getByRole("button", { name: "Accept", exact: true })
+  await review
+    .getByRole("button", { name: "Accept candidate/api-service", exact: true })
     .click();
+  await openWorkspace(page, "Editor");
   await expect(
     page.locator('#resume-paper [data-field="section-summary-body"]'),
   ).toHaveText(
@@ -276,10 +304,8 @@ test("failed chat messages stay available to retry", async ({ page }) => {
     }),
   );
   await openEditor(page);
-  await page
-    .locator(".right-tabs")
-    .getByRole("button", { name: /^Assistant/ })
-    .click();
+  await openWorkspace(page, "AI assistant");
+  await openAIView(page, "Chat");
   await page
     .getByLabel("Message your CV assistant")
     .fill("Improve my introduction.");
@@ -290,4 +316,50 @@ test("failed chat messages stay available to retry", async ({ page }) => {
   await expect(page.getByLabel("Message your CV assistant")).toHaveValue(
     "Improve my introduction.",
   );
+});
+
+test("stopping chat from a resumed workspace preserves the pending prompt", async ({
+  page,
+}) => {
+  const pendingResponse = Promise.withResolvers<void>();
+  let requests = 0;
+  await page.route("**/api/ai/chat", async (route) => {
+    requests++;
+    await pendingResponse.promise;
+    await route.fulfill({
+      json: {
+        draft: { reply: "Late response", edits: [], projects: [] },
+        sources: [],
+      },
+    });
+  });
+  try {
+    await openEditor(page);
+    await openWorkspace(page, "AI assistant");
+    const message = page.getByLabel("Message your CV assistant");
+    await message.fill("Review my technical experience.");
+    const request = page.waitForRequest((value) =>
+      value.url().endsWith("/api/ai/chat"),
+    );
+    await page
+      .getByRole("button", { name: "Send message", exact: true })
+      .click();
+    await request;
+    await openWorkspace(page, "Documents");
+    await openWorkspace(page, "AI assistant");
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await expect(page.locator(".cv-chat").getByRole("alert")).toContainText(
+      "Request stopped",
+    );
+    await expect(message).toHaveValue("Review my technical experience.");
+    await expect(
+      page.getByRole("button", { name: "Send message", exact: true }),
+    ).toBeEnabled();
+    expect(requests).toBe(1);
+    await expect(
+      page.getByRole("log", { name: "CV conversation" }),
+    ).not.toContainText("Late response");
+  } finally {
+    pendingResponse.resolve();
+  }
 });

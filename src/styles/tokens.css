@@ -1,0 +1,48 @@
+/* Inter applies to the application chrome. The paper font is declared beside its renderer styles. */
+:root {
+  --ink: #142a40;
+  --muted: #64748b;
+  --navy: #173b5e;
+  --line: #e4e9ee;
+  --surface: #fff;
+  --soft: #f7f9fb;
+  --blue: #3069d2;
+  --blue-soft: #eef4ff;
+  --green: #438270;
+  --workspace: #edf1f5;
+  --focus-ring: #4d83e2;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --shadow-panel: 0 10px 30px #142a4021;
+  --header-height: 62px;
+  --rail-width: 88px;
+  --editor-tools-width: clamp(200px, 17vw, 272px);
+  --editor-properties-width: clamp(224px, 18vw, 316px);
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--ink);
+  font-size: 14px;
+  font-synthesis: none;
+}
+
+/* Dark theme tokens. */
+.dark-ui {
+  --surface: #1a2736;
+  --ink: #dae5f0;
+  --muted: #9eb0c3;
+  --navy: #92b5dd;
+  --line: #2a394b;
+  --soft: #202f41;
+  --blue: #a2c7ed;
+  --blue-soft: #243c57;
+  --workspace: #111e2b;
+  --focus-ring: #8bb8fc;
+  --shadow-panel: 0 10px 30px #05111e88;
+  color: var(--ink);
+}
