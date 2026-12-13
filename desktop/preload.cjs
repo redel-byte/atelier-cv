@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld(
   Object.freeze({
     isDesktop: true,
     platform: process.platform,
-    version: "1.6.0",
+    version: "1.6.2",
     ai: Object.freeze({
       get: () => ipcRenderer.invoke("atelier:ai-get"),
       save: (input) => ipcRenderer.invoke("atelier:ai-save", input),
