@@ -205,6 +205,41 @@ describe("GitHub evidence discovery", () => {
       calls.every((url) => url.startsWith("https://api.github.com/")),
     ).toBe(true);
   });
+  it("uses public JavaScript manifests to verify frameworks missing from the README", async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      if (url.includes("/users/")) {
+        return Response.json([
+          {
+            name: "cv-studio",
+            language: "TypeScript",
+            description: "Resume editor",
+          },
+        ]);
+      }
+      if (url.endsWith("/languages")) return Response.json({ TypeScript: 100 });
+      if (url.endsWith("/contents/package.json")) {
+        return Response.json({
+          encoding: "base64",
+          content: Buffer.from(
+            JSON.stringify({
+              dependencies: { next: "1", react: "1" },
+              devDependencies: { "@playwright/test": "1" },
+            }),
+          ).toString("base64"),
+        });
+      }
+      return new Response(null, { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const catalog = await loadGithubProjects(
+      "js-manifest-test",
+      "Build Next.js and React apps with Playwright and TypeScript.",
+    );
+    expect(catalog.projects[0].manifest).toContain("next (Next.js)");
+    expect(catalog.projects[0].manifest).toContain("react");
+    expect(catalog.projects[0].manifest).toContain("@playwright/test");
+    expect(catalog.warnings).toEqual([]);
+  });
 });
 
 describe("chat API", () => {
