@@ -50,9 +50,17 @@ After analysis, Assistant presents an overall documented fit assessment: strengt
 
 Choose **Edit on resume** to focus a suggestion in the main editor. Its wording appears in the highlighted resume field and the synchronized **Proposed text** input. **Accept suggestion**, **Accept edited text** and **Reject suggestion** sit beside the same resume; there is no separate acceptance workspace. Other resume fields remain editable while a suggestion is pending. Use **Preview suggested PDF** to inspect its actual LaTeX output, then **Resume editing** to continue on the paper.
 
-Previewing or rejecting does not apply the proposed change. The first accepted suggestion creates a separate tailored variant; later accepted edits build on that variant. Wording you revise is an explicit user edit. Pending suggestion drafts survive view/panel switches during the current session, but must be accepted to retain them after closing. Custom LaTeX stays separate: suggestions use the structured resume and do not rewrite handwritten macros. See [version 1.5 behavior and verification](docs/TAILORING_1_5.md); [the earlier workspace report](docs/WORKSPACE_RELEASE.md) records historical behavior.
+Previewing or rejecting does not apply the proposed change. The first accepted suggestion creates a separate tailored variant; later accepted edits build on that variant. Wording you revise is an explicit user edit. Pending suggestion drafts survive view/panel switches during the current session, but must be accepted to retain them after closing. Custom LaTeX stays separate: suggestions use the structured resume and do not rewrite handwritten macros. See [version 1.5 behavior and verification](docs/history/TAILORING_1_5.md); [the earlier workspace report](docs/history/WORKSPACE_RELEASE.md) records historical behavior.
 
 When custom LaTeX is active, exports continue to use that source until you accept a suggestion. **Preview suggested PDF** does not change the active source or redirect exports. Acceptance switches only the tailored variant to structured output; the original custom-source resume remains available.
+
+## Project layout
+
+- `src/` contains the editor and web API. `worker/` handles PDF extraction and LaTeX compilation.
+- `desktop/` contains the Windows shell and build assets. `scripts/` contains build and verification commands.
+- `tests/` and `fixtures/` contain automated checks and fictional sample resumes.
+- `docs/` contains current guides. [Release and verification history](docs/history) contains earlier results.
+- Local builds and test artifacts are generated under `release/`, `desktop-build/`, `.next/`, and `output/`.
 
 ## Build from source
 
@@ -108,7 +116,7 @@ $env:ATELIER_DESKTOP_EXE = (Resolve-Path '.\release\win-unpacked\Atelier CV.exe'
 npm run test:desktop
 ```
 
-The tests exercise real native windows, PDF compilation, file writes, reconstruction and process cleanup. Only deterministic native save-dialog choices are substituted. The packaged run can restrict its launch PATH to Windows directories to demonstrate that neither system Node nor Python is required. See [desktop verification](docs/DESKTOP.md) and the earlier [browser workflow report](docs/TEST_REPORT.md). Current native reports live under `playwright-report/desktop` and `test-results/desktop-results.json`.
+The tests exercise real native windows, PDF compilation, file writes, reconstruction and process cleanup. Only deterministic native save-dialog choices are substituted. The packaged run can restrict its launch PATH to Windows directories to demonstrate that neither system Node nor Python is required. Browser and desktop reports are generated under `output/playwright/browser/` and `output/playwright/desktop/`. Each folder contains `report/index.html`, `results.json`, and test artifacts. See [desktop verification](docs/DESKTOP.md) and the earlier [browser workflow report](docs/history/TEST_REPORT.md).
 
 ## Optional AI provider
 
@@ -149,4 +157,4 @@ Assistant retains exactly two choices: **Local model** and **API model**. Analys
 
 Profile composition uses a natural introduction with documented skills and an optional supporting source sentence. Reanalysis recognizes earlier generated prefixes and avoids accumulating keyword-only lines. Technical and transversal proposals use existing list items; absent qualifications remain clearly marked as gaps.
 
-[Version 1.5 behavior and verification](docs/TAILORING_1_5.md) records the current implementation and checks. [Version 1.4 verification](docs/TAILORING_FIX.md) retains the earlier sparse-profile regression and real local-model measurements.
+[Version 1.5 behavior and verification](docs/history/TAILORING_1_5.md) records the current implementation and checks. [Version 1.4 verification](docs/history/TAILORING_FIX.md) retains the earlier sparse-profile regression and real local-model measurements.

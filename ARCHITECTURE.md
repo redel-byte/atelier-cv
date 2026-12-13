@@ -77,4 +77,4 @@ Profile candidates use a validated evidence plan: an existing professional intro
 
 Both local and API adapters can accept optional catalog-ID selections for evidence emphasis (`strengthIds` and `priorityGapIds`). Only IDs referring to verified catalog entries are valid; the model can reorder existing strengths/gaps but cannot add claims or alter the deterministic verdict. `assessment.modelPrioritized` records when valid model selections were applied. Omitting optional priority selections keeps the base evidence order.
 
-Current behavior, limits and verification are recorded in [version 1.5 tailoring](docs/TAILORING_1_5.md). Historical qwen3:8b timings and original-document protection remain in [Ollama verification](docs/OLLAMA_LIVE_CHECK.md) and [the version 1.4 regression report](docs/TAILORING_FIX.md).
+Current behavior, limits and verification are recorded in [version 1.5 tailoring](docs/history/TAILORING_1_5.md). Historical qwen3:8b timings and original-document protection remain in [Ollama verification](docs/history/OLLAMA_LIVE_CHECK.md) and [the version 1.4 regression report](docs/history/TAILORING_FIX.md).
