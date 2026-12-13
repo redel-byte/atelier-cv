@@ -1,7 +1,7 @@
 import type { EvidenceSource } from "./cv-chat";
 import { projectRelevance } from "./github-projects";
 import { modelText, requestApiModel } from "./api-model";
-import { providerUrl } from "../../desktop/ai-providers.cjs";
+import { providerHttpError, providerUrl } from "../../desktop/ai-providers.cjs";
 
 /** Keep exact source excerpts while prioritizing relevant lines over README boilerplate. */
 export function compactEvidence(
@@ -124,9 +124,7 @@ export async function requestChatCompletion(
           "Ollama could not load the model with the available memory. Choose a smaller installed model in AI settings.",
         );
     }
-    throw Error(
-      `The AI provider returned HTTP ${response.status}. Check AI settings and try again.`,
-    );
+    throw Error(providerHttpError(response.status));
   }
   const envelope = await response.json();
   const raw = config.local

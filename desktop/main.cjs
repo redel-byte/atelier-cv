@@ -314,13 +314,13 @@ function installIpc() {
     await applyAIEnvironment(await aiSettings.environment());
     return result;
   });
-  ipcMain.handle("atelier:ai-test", async (event) => {
+  ipcMain.handle("atelier:ai-test", async (event, input) => {
     trusted(event);
-    return aiSettings.test();
+    return aiSettings.test(input);
   });
-  ipcMain.handle("atelier:ai-models", async (event) => {
+  ipcMain.handle("atelier:ai-models", async (event, input) => {
     trusted(event);
-    return aiSettings.models();
+    return aiSettings.models(input);
   });
   ipcMain.handle("atelier:storage", async (event, payload) => {
     trusted(event);

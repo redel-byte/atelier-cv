@@ -13,8 +13,8 @@ contextBridge.exposeInMainWorld(
     ai: Object.freeze({
       get: () => ipcRenderer.invoke("atelier:ai-get"),
       save: (input) => ipcRenderer.invoke("atelier:ai-save", input),
-      test: () => ipcRenderer.invoke("atelier:ai-test"),
-      models: () => ipcRenderer.invoke("atelier:ai-models"),
+      test: (input) => ipcRenderer.invoke("atelier:ai-test", input),
+      models: (input) => ipcRenderer.invoke("atelier:ai-models", input),
     }),
     storage: (operation, args) =>
       ipcRenderer.invoke("atelier:storage", { operation, args }),

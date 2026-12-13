@@ -24,7 +24,7 @@ import {
   type NativeAISettings,
   type PublicAISettings,
 } from "@/lib/ai-settings-types";
-import { aiSettingsDirty } from "@/lib/ai-settings-draft";
+import { aiSettingsDirty, normalizedAIUrl } from "@/lib/ai-settings-draft";
 import { providerPresets as presets } from "../../desktop/ai-providers.cjs";
 
 function nativeAI(): NativeAISettings | undefined {
@@ -137,13 +137,14 @@ export default function AISettings({
     };
   }, [initialMode]);
 
-  const dirty = aiSettingsDirty(settings, {
+  const draft = {
     provider,
     baseUrl,
     model,
     apiKey,
     clearKey,
-  });
+  };
+  const dirty = aiSettingsDirty(settings, draft);
   function chooseProvider(value: AIProvider) {
     if (value === provider) return;
     if (isAPIProvider(value)) lastApiProvider.current = value;
@@ -167,13 +168,7 @@ export default function AISettings({
     const native = nativeAI();
     if (!native) throw Error("Open AI settings in the Windows application.");
     if (!dirty && settings && settings.provider !== "local") return settings;
-    const saved = await native.save({
-      provider,
-      baseUrl,
-      model,
-      apiKey,
-      clearKey,
-    });
+    const saved = await native.save(draft);
     setSettings(saved);
     setBaseUrl(saved.baseUrl);
     setModel(saved.model);
@@ -210,8 +205,7 @@ export default function AISettings({
     setResult(null);
     setNotice("");
     try {
-      await saveCurrent();
-      const response = await nativeAI()!.models();
+      const response = await nativeAI()!.models(draft);
       setModels(response.models);
       setNotice(
         response.models.length
@@ -236,8 +230,7 @@ export default function AISettings({
     setResult(null);
     setNotice("");
     try {
-      await saveCurrent();
-      setResult(await nativeAI()!.test());
+      setResult(await nativeAI()!.test(draft));
     } catch (value) {
       setError(
         value instanceof Error
@@ -253,7 +246,8 @@ export default function AISettings({
   const savedForEndpoint =
     settings?.hasKey &&
     settings.provider === provider &&
-    settings.baseUrl === baseUrl.trim().replace(/\/+$/, "");
+    settings.baseUrl === normalizedAIUrl(baseUrl, provider);
+  const unreadableKey = savedForEndpoint && settings?.keyUnreadable;
   return (
     <div className="modal-backdrop">
       <section
@@ -448,11 +442,17 @@ export default function AISettings({
                   spellCheck={false}
                   disabled={!!busy || clearKey}
                   placeholder={
-                    savedForEndpoint
-                      ? "Saved securely — leave blank to keep"
-                      : "Paste the provider key here"
+                    unreadableKey
+                      ? "Re-enter the saved API key"
+                      : savedForEndpoint
+                        ? "Saved securely — leave blank to keep"
+                        : "Paste the provider key here"
                   }
-                  onChange={(e) => setApiKey(e.target.value)}
+                  onChange={(e) => {
+                    setApiKey(e.target.value);
+                    setResult(null);
+                    setError("");
+                  }}
                 />
               </label>
               {savedForEndpoint && (
@@ -464,10 +464,17 @@ export default function AISettings({
                     onChange={(e) => {
                       setClearKey(e.target.checked);
                       if (e.target.checked) setApiKey("");
+                      setResult(null);
                     }}
                   />
                   <span>Remove saved API key when saving</span>
                 </label>
+              )}
+              {unreadableKey && !apiKey && !clearKey && (
+                <p role="status">
+                  Windows could not unlock this key. Enter it again or remove
+                  it.
+                </p>
               )}
               <div className="source-notice">
                 <KeyRound size={15} />
@@ -524,8 +531,8 @@ export default function AISettings({
               <ShieldCheck size={16} />
               <p>
                 Testing sends a short neutral prompt without your resume or job
-                description. Changed settings are saved before testing. Resume
-                analysis runs when you click Analyze job description.
+                description. Click Save settings to use this configuration for
+                resume analysis.
               </p>
             </div>
             <footer className="modal-footer">
