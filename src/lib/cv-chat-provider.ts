@@ -15,50 +15,83 @@ export function compactEvidence(
     index,
     score: projectRelevance(line, job),
   }));
-  const chosen = new Set<number>();
-  let length = 0;
+  const excerpts = new Map<number, string>();
+  let available = limit;
   for (const item of [
     ...lines.slice(0, 4),
     ...lines.slice(4).sort((a, b) => b.score - a.score),
   ]) {
-    const line = item.line.slice(0, Math.min(limit - length, 700));
-    if (!line.trim() || chosen.has(item.index) || length + line.length > limit)
-      continue;
-    chosen.add(item.index);
-    length += line.length + 1;
-    if (length >= limit - 100) break;
+    if (excerpts.has(item.index)) continue;
+    const line = item.line.slice(0, Math.min(available, 700));
+    if (!line.trim()) continue;
+    excerpts.set(item.index, line);
+    available -= line.length + 1;
+    if (available < 100) break;
   }
-  return lines
-    .filter((item) => chosen.has(item.index))
-    .map((item) => item.line.slice(0, 700))
-    .join("\n")
-    .slice(0, limit);
+  return lines.flatMap((item) => excerpts.get(item.index) ?? []).join("\n");
 }
+
+const evidenceLimits = {
+  local: {
+    repositories: 4,
+    repositoryLength: 1300,
+    cvLength: 5500,
+    fields: Infinity,
+    fieldLength: 600,
+    userMessages: 3,
+    userLength: 1500,
+  },
+  compact: {
+    repositories: 3,
+    repositoryLength: 750,
+    cvLength: 3200,
+    fields: 18,
+    fieldLength: 450,
+    userMessages: 3,
+    userLength: 600,
+  },
+  reduced: {
+    repositories: 2,
+    repositoryLength: 420,
+    cvLength: 1500,
+    fields: 10,
+    fieldLength: 280,
+    userMessages: 2,
+    userLength: 350,
+  },
+} as const;
+
+export type ChatContextSize = "full" | keyof typeof evidenceLimits;
 
 export function modelEvidence(
   sources: EvidenceSource[],
   job: string,
-  local: boolean,
+  size: ChatContextSize,
 ) {
-  if (!local) return sources;
+  if (size === "full") return sources;
+  const limits = evidenceLimits[size];
   const repos = sources
     .filter((source) => source.url)
-    .slice(0, 4)
+    .slice(0, limits.repositories)
     .map((source) => ({
       ...source,
-      text: compactEvidence(source.text, job, 1300),
+      text: compactEvidence(source.text, job, limits.repositoryLength),
     }));
   const cv = sources.filter(
     (source) => !source.url && !source.id.startsWith("user-"),
   );
-  let remaining = 5500;
-  const fields = [...cv]
+  let remaining: number = limits.cvLength;
+  const fields = cv
     .sort(
       (a, b) => projectRelevance(b.text, job) - projectRelevance(a.text, job),
     )
+    .slice(0, limits.fields)
     .flatMap((source) => {
       if (remaining < 100) return [];
-      const text = source.text.slice(0, Math.min(600, remaining));
+      const text = source.text.slice(
+        0,
+        Math.min(limits.fieldLength, remaining),
+      );
       remaining -= text.length;
       return [{ ...source, text }];
     });
@@ -67,10 +100,15 @@ export function modelEvidence(
     ...fields,
     ...sources
       .filter((source) => source.id.startsWith("user-"))
-      .slice(-3)
-      .map((source) => ({ ...source, text: source.text.slice(0, 1500) })),
+      .slice(-limits.userMessages)
+      .map((source) => ({
+        ...source,
+        text: source.text.slice(0, limits.userLength),
+      })),
   ];
 }
+
+export class ChatRequestTooLargeError extends Error {}
 
 export async function requestChatCompletion(
   config: {
@@ -82,6 +120,7 @@ export async function requestChatCompletion(
   },
   messages: { role: string; content: string }[],
   signal: AbortSignal,
+  maxTokens = config.local ? 2400 : 6500,
 ): Promise<string> {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(180000)]);
   const response = config.local
@@ -103,17 +142,27 @@ export async function requestChatCompletion(
             stream: false,
             think: false,
             format: "json",
-            options: { temperature: 0.1, num_ctx: 8192, num_predict: 2400 },
+            options: {
+              temperature: 0.1,
+              num_ctx: 8192,
+              num_predict: maxTokens,
+            },
           }),
         },
       )
     : await requestApiModel(
         config,
         messages,
-        { maxTokens: 6500, temperature: 0.2, json: true },
+        { maxTokens, temperature: 0.2, json: true },
         deadline,
       );
   if (!response.ok) {
+    if (response.status === 413) {
+      await response.body?.cancel();
+      throw new ChatRequestTooLargeError(
+        "The model could not fit the CV chat within its request limit. Start a new chat with a shorter request, or choose a model with a higher limit in AI settings.",
+      );
+    }
     if (config.local && response.status === 500) {
       const details = await response.json().catch(() => null);
       if (
